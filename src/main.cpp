@@ -1,3 +1,4 @@
+#include "bgfx/defines.h"
 #include <GLFW/glfw3.h>
 #include <bgfx/bgfx.h>
 #include <cstdio>
@@ -65,16 +66,22 @@ class App {
   public:
     uint32_t width = 0;
     uint32_t height = 0;
+    uint32_t reqWidth = 0;
+    uint32_t reqHeight = 0;
 
     bgfx::ProgramHandle program;
+    inline static bgfx::Init init;
 
     App(uint32_t width, uint32_t height) {
+        this->reqWidth = width;
+        this->reqHeight = height;
         // glfw initialization
         if (glfwInit() == false) {
             throw std::runtime_error("glfwInit failed");
         }
         glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
         glfwWindowHint(GLFW_RESIZABLE, GLFW_FALSE);
+        glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE); // map it after setup
 
         this->handle =
             glfwCreateWindow(static_cast<int>(width), static_cast<int>(height),
@@ -83,19 +90,45 @@ class App {
             throw std::runtime_error("glfwCreateWindow failed");
         }
 
-        this->width = width;
-        this->height = height;
+        // map the window and let the compositor's first configure arrive
+        glfwShowWindow(this->handle);
+        for (int i = 0; i < 20; ++i) {
+            glfwWaitEventsTimeout(0.05);
+        }
+
+        // if the compositor picked a different size, ask for ours again
+        int cw = 0, ch = 0;
+        glfwGetWindowSize(this->handle, &cw, &ch);
+        std::printf("after show: %dx%d\n", cw, ch);
+
+        if (cw != static_cast<int>(width) || ch != static_cast<int>(height)) {
+            // allow resizing temporarily so the request isn't clamped
+            glfwSetWindowAttrib(this->handle, GLFW_RESIZABLE, GLFW_TRUE);
+            glfwSetWindowSize(this->handle, static_cast<int>(width),
+                              static_cast<int>(height));
+            for (int i = 0; i < 10; ++i) {
+                glfwWaitEventsTimeout(0.05);
+            }
+            glfwSetWindowAttrib(this->handle, GLFW_RESIZABLE, GLFW_FALSE);
+        }
+
+        // use the size the window really has, not the size we asked for
+        int fbw = 0, fbh = 0;
+        glfwGetFramebufferSize(this->handle, &fbw, &fbh);
+        std::printf("framebuffer: %dx%d\n", fbw, fbh);
+
+        this->width = static_cast<uint32_t>(fbw);
+        this->height = static_cast<uint32_t>(fbh);
 
         // bgfx initialization
-        bgfx::Init init;
         init.type = bgfx::RendererType::OpenGL;
         init.platformData.type = usingWayland()
                                      ? bgfx::NativeWindowHandleType::Wayland
                                      : bgfx::NativeWindowHandleType::Default;
         init.swapChain.nwh = nativeWindowHandle(this->handle);
         init.swapChain.ndt = nativeDisplayHandle(this->handle);
-        init.swapChain.width = width;
-        init.swapChain.height = height;
+        init.swapChain.width = this->width;
+        init.swapChain.height = this->height;
         init.reset = BGFX_RESET_VSYNC;
 
         if (!bgfx::init(init)) {
@@ -105,8 +138,25 @@ class App {
         bgfx::setViewClear(0, BGFX_CLEAR_COLOR | BGFX_CLEAR_DEPTH, 0x20232aff,
                            1.0f, 0);
 
-        bgfx::setViewRect(0, 0, 0, static_cast<uint16_t>(width),
-                          static_cast<uint16_t>(height));
+        bgfx::setViewRect(0, 0, 0, static_cast<uint16_t>(this->width),
+                          static_cast<uint16_t>(this->height));
+
+        // resize callback
+        glfwSetWindowUserPointer(handle, this);
+        glfwSetFramebufferSizeCallback(
+            handle, [](GLFWwindow *w, int width, int height) {
+                if (width <= 0 || height <= 0)
+                    return; // minimized
+
+                auto *app = static_cast<App *>(glfwGetWindowUserPointer(w));
+                app->width = static_cast<uint32_t>(width);
+                app->height = static_cast<uint32_t>(height);
+
+                init.swapChain.width = app->width;
+                init.swapChain.height = app->height;
+                init.swapChain.flags = BGFX_RESET_VSYNC;
+                bgfx::reset(BGFX_RESET_NONE, &init.swapChain);
+            });
     }
 
     void loadProgram(const std::string vs_src, std::string fs_src) {
@@ -121,6 +171,10 @@ class App {
             throw std::runtime_error("Shader creation failed");
         }
         this->program = bgfx::createProgram(vertexShader, fragmentShader, true);
+    }
+
+    void setScreen() {
+        glfwSetWindowSize(handle, (int)reqWidth, (int)reqHeight);
     }
 
     bool appShouldClose() { return glfwWindowShouldClose(handle) == GLFW_TRUE; }
@@ -159,6 +213,20 @@ int main() {
 
     while (!app.appShouldClose()) {
         glfwPollEvents();
+
+        // hyprland does this cool thing where if you set a window as not
+        // resizable it first sets the size to as it would be if it was a tile,
+        // then proceeds to make it a float window. this is very stupid and it
+        // should really just keep the requested width height if its
+        // nonresizable and keep as a float. because it doesn't you have to use
+        // this stupid hack
+        // and to make matters more fun, because we resize it, you have to turn
+        // on resizing which makes it always a tile by default :clown:
+
+        static int frames = 0;
+        if (frames++ == 5) {
+            app.setScreen();
+        }
 
         bgfx::setViewRect(0, 0, 0, static_cast<uint16_t>(app.width),
                           static_cast<uint16_t>(app.height));
