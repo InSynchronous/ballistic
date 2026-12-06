@@ -290,15 +290,41 @@ int main() {
     }
 
     Cube c1(bx::Vec3(0, 0, 0), bx::Vec3(0, 0, 0), bx::Vec3(1, 1, 1));
+    Cube c2(bx::Vec3(2, 0, 1), bx::Vec3(20, 35, 0), bx::Vec3(0.5f, 0.5f, 0.5f));
+    Cube c3(bx::Vec3(-2, 1, 2), bx::Vec3(45, 0, 20),
+            bx::Vec3(1.5f, 1.0f, 0.8f));
+    Cube c4(bx::Vec3(3, -1, -2), bx::Vec3(0, 60, 30),
+            bx::Vec3(0.7f, 1.2f, 0.7f));
+    Cube c5(bx::Vec3(-3, 2, -1), bx::Vec3(90, 20, 45),
+            bx::Vec3(1.0f, 1.5f, 1.0f));
+    Cube c6(bx::Vec3(1, 3, 2), bx::Vec3(15, 90, 0), bx::Vec3(0.4f, 0.4f, 0.4f));
+    Cube c7(bx::Vec3(-1, -2, 3), bx::Vec3(30, 45, 60),
+            bx::Vec3(1.2f, 0.6f, 1.2f));
+    Cube c8(bx::Vec3(4, 1, 1), bx::Vec3(0, 25, 75), bx::Vec3(0.8f, 0.8f, 1.4f));
+    Cube c9(bx::Vec3(-4, 0, 0), bx::Vec3(55, 10, 15),
+            bx::Vec3(1.3f, 0.7f, 0.7f));
+    Cube c10(bx::Vec3(0, -3, -2), bx::Vec3(10, 80, 40),
+             bx::Vec3(0.6f, 1.0f, 1.5f));
+    Cube c11(bx::Vec3(2, 2, -3), bx::Vec3(35, 15, 90),
+             bx::Vec3(1.0f, 1.0f, 1.0f));
+    Cube c12(bx::Vec3(-2, -1, -3), bx::Vec3(70, 40, 10),
+             bx::Vec3(0.5f, 1.3f, 0.9f));
+    Cube c13(bx::Vec3(3, 3, 3), bx::Vec3(25, 65, 35),
+             bx::Vec3(1.4f, 0.5f, 0.5f));
+    Cube c14(bx::Vec3(-3, -2, 2), bx::Vec3(45, 45, 45),
+             bx::Vec3(0.9f, 0.9f, 0.9f));
+    Cube c15(bx::Vec3(1, -2, -4), bx::Vec3(80, 20, 55),
+             bx::Vec3(1.1f, 0.8f, 1.3f));
+    std::vector<Cube> cubes = {c1, c2,  c3,  c4,  c5,  c6,  c7, c8,
+                               c9, c10, c11, c12, c13, c14, c15};
 
     // load texture
     int w, h, channels;
     stbi_uc *img = stbi_load("assets/image.png", &w, &h, &channels, 4);
     if (img) {
-        c1.loadTexture(img, w, h);
+        for (auto &c : cubes)
+            c.loadTexture(img, w, h);
     }
-
-    std::vector<Cube> cubes = {c1};
 
     // projections
     float model[16];
@@ -330,7 +356,7 @@ int main() {
         // model, view projection
         for (auto &cube : cubes) {
             cube.transform.toMatrix(model);
-            bx::mtxLookAt(view, bx::Vec3(2.2f, 1.8f, -2.8f),
+            bx::mtxLookAt(view, bx::Vec3(2.2f, 1.8f, -5.8f),
                           bx::Vec3(0.0f, 0.0f, 0.0f));
             bx::mtxProj(projection, 50.0f, aspect, 0.1f, 100.0f,
                         bgfx::getCaps()->homogeneousDepth);
