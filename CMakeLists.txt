@@ -71,4 +71,5 @@ target_link_libraries(Ballistic PRIVATE
     glfw
     Jolt
     bgfx
+    bx
 )

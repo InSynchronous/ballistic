@@ -1,9 +1,10 @@
-#include "bgfx/defines.h"
 #include <GLFW/glfw3.h>
 #include <bgfx/bgfx.h>
+#include <bx/math.h>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -121,7 +122,7 @@ class App {
         this->height = static_cast<uint32_t>(fbh);
 
         // bgfx initialization
-        init.type = bgfx::RendererType::OpenGL;
+        init.type = bgfx::RendererType::Vulkan;
         init.platformData.type = usingWayland()
                                      ? bgfx::NativeWindowHandleType::Wayland
                                      : bgfx::NativeWindowHandleType::Default;
@@ -173,43 +174,100 @@ class App {
         this->program = bgfx::createProgram(vertexShader, fragmentShader, true);
     }
 
-    void setScreen() {
+    void setScreen() const {
         glfwSetWindowSize(handle, (int)reqWidth, (int)reqHeight);
     }
 
-    bool appShouldClose() { return glfwWindowShouldClose(handle) == GLFW_TRUE; }
+    bool appShouldClose() const {
+        return glfwWindowShouldClose(handle) == GLFW_TRUE;
+    }
 };
 
 struct PosColorVertex {
     float x;
     float y;
     float z;
-    uint32_t abgr; // 8 bits (1 byte) per r/g/b/a
+    uint8_t r, g, b, a;
 };
 
-const PosColorVertex kVertices[] = {
-    {-0.65f, -0.55f, 0.0f, 0xff0000ff},
-    {0.65f, -0.55f, 0.0f, 0xff00ff00},
-    {0.00f, 0.65f, 0.0f, 0xffff0000},
+struct Transform {
+    bx::Vec3 position;
+    bx::Vec3 rotation;
+    bx::Vec3 scale;
+
+    void toMatrix(float *model) const {
+        bx::mtxSRT(model, scale.x, scale.y, scale.z, rotation.x, rotation.y,
+                   rotation.z, position.x, position.y, position.z);
+    }
+};
+
+class Cube {
+  private:
+    static inline const PosColorVertex kVertices[] = {
+        {-1.0f, 1.0f, 1.0f, 0, 0, 0, 255},        // black
+        {1.0f, 1.0f, 1.0f, 255, 0, 0, 255},       // red
+        {-1.0f, -1.0f, 1.0f, 0, 255, 0, 255},     // green
+        {1.0f, -1.0f, 1.0f, 255, 255, 0, 255},    // yellow
+        {-1.0f, 1.0f, -1.0f, 0, 0, 255, 255},     // blue
+        {1.0f, 1.0f, -1.0f, 255, 0, 255, 255},    // magenta
+        {-1.0f, -1.0f, -1.0f, 0, 255, 255, 255},  // cyan
+        {1.0f, -1.0f, -1.0f, 255, 255, 255, 255}, // white
+    };
+
+    static inline const uint16_t kIndices[] = {
+        0, 1, 2, 1, 3, 2, 4, 6, 5, 5, 6, 7, 0, 2, 4, 4, 2, 6,
+        1, 5, 3, 5, 7, 3, 0, 4, 1, 4, 5, 1, 2, 3, 6, 6, 3, 7,
+    };
+
+    bgfx::VertexLayout layout;
+
+  public:
+    bgfx::VertexBufferHandle vertexBuffer;
+    bgfx::IndexBufferHandle indexBuffer;
+    Transform transform;
+
+    Cube(bx::Vec3 position, bx::Vec3 rotation, bx::Vec3 scale)
+        : transform(position, rotation, scale) {
+        layout.begin()
+            .add(bgfx::Attrib::Position, 3, bgfx::AttribType::Float)
+            .add(bgfx::Attrib::Color0, 4, bgfx::AttribType::Uint8, true)
+            .end();
+
+        vertexBuffer = bgfx::createVertexBuffer(
+            bgfx::copy(kVertices, sizeof(kVertices)), layout);
+        indexBuffer =
+            bgfx::createIndexBuffer(bgfx::copy(kIndices, sizeof(kIndices)));
+    }
 };
 
 int main() {
 
     App app = App(1280, 720);
-    printf("cwd: %s\n", std::filesystem::current_path().c_str());
-    printf("exists: %d\n",
-           (int)std::filesystem::exists("build/shaders/glsl/vs.sc.bin"));
-    app.loadProgram("build/shaders/glsl/vs.sc.bin",
-                    "build/shaders/glsl/fs.sc.bin");
 
-    bgfx::VertexLayout layout;
-    layout.begin()
-        .add(bgfx::Attrib::Position, 3, bgfx::AttribType::Float)
-        .add(bgfx::Attrib::Color0, 4, bgfx::AttribType::Uint8, true)
-        .end();
+    bgfx::RendererType::Enum type = bgfx::getRendererType();
 
-    const bgfx::VertexBufferHandle vertexBuffer = bgfx::createVertexBuffer(
-        bgfx::copy(kVertices, sizeof(kVertices)), layout);
+    switch (type) {
+    case bgfx::RendererType::OpenGL:
+        app.loadProgram("build/shaders/glsl/vs.sc.bin",
+                        "build/shaders/glsl/fs.sc.bin");
+        break;
+    case bgfx::RendererType::Vulkan:
+        app.loadProgram("build/shaders/spirv/vs.sc.bin",
+                        "build/shaders/spirv/fs.sc.bin");
+        break;
+    default:
+        throw std::runtime_error("Unsupported graphics type");
+    }
+
+    Cube c1(bx::Vec3(0, 0, 0), bx::Vec3(0, 0, 0), bx::Vec3(1, 1, 1));
+    std::vector<Cube> cubes = {c1};
+
+    // projections
+    float model[16];
+    float view[16];
+    float projection[16];
+    const float aspect =
+        static_cast<float>(app.width) / static_cast<float>(app.height);
 
     while (!app.appShouldClose()) {
         glfwPollEvents();
@@ -228,15 +286,28 @@ int main() {
             app.setScreen();
         }
 
-        bgfx::setViewRect(0, 0, 0, static_cast<uint16_t>(app.width),
-                          static_cast<uint16_t>(app.height));
-        bgfx::touch(0);
+        // model, view projection
+        for (auto &cube : cubes) {
+            cube.transform.toMatrix(model);
+            bx::mtxLookAt(view, bx::Vec3(2.2f, 1.8f, -2.8f),
+                          bx::Vec3(0.0f, 0.0f, 0.0f));
+            bx::mtxProj(projection, 50.0f, aspect, 0.1f, 100.0f,
+                        bgfx::getCaps()->homogeneousDepth);
 
-        bgfx::setState(BGFX_STATE_WRITE_RGB | BGFX_STATE_WRITE_A |
-                       BGFX_STATE_MSAA);
+            bgfx::setViewRect(0, 0, 0, static_cast<uint16_t>(app.width),
+                              static_cast<uint16_t>(app.height));
 
-        bgfx::setVertexBuffer(0, vertexBuffer);
-        bgfx::submit(0, app.program);
+            bgfx::setViewTransform(0, view, projection);
+            bgfx::setTransform(model);
+
+            bgfx::setState(BGFX_STATE_WRITE_RGB | BGFX_STATE_WRITE_A |
+                           BGFX_STATE_WRITE_Z | BGFX_STATE_DEPTH_TEST_LESS |
+                           BGFX_STATE_CULL_CW);
+            bgfx::setVertexBuffer(0, cube.vertexBuffer);
+            bgfx::setIndexBuffer(cube.indexBuffer);
+
+            bgfx::submit(0, app.program);
+        }
 
         bgfx::frame();
     }
