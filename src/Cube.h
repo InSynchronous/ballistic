@@ -1,10 +1,11 @@
 #pragma once
 
+#include "Renderable.h"
 #include "Utils.h"
 #include "bgfx/bgfx.h"
 #include "bx/math.h"
 
-class Cube {
+class Cube : public Renderable {
   private:
     static inline const Vertex kVertices[] = {
         // -Z face
@@ -45,26 +46,15 @@ class Cube {
         20, 22, 21, 21, 22, 23,
     };
 
-    bgfx::VertexLayout layout;
-
   public:
-    bgfx::VertexBufferHandle vertexBuffer;
-    bgfx::IndexBufferHandle indexBuffer;
-    bgfx::TextureHandle textureHandle;
-    Transform transform;
-
     Cube(bx::Vec3 position, bx::Vec3 rotation, bx::Vec3 scale)
-        : transform(position, rotation, scale) {
+        : Renderable(position, rotation, scale) {
         layout.begin()
             .add(bgfx::Attrib::Position, 3, bgfx::AttribType::Float)
             .add(bgfx::Attrib::TexCoord0, 2, bgfx::AttribType::Float, true)
             .end();
-
-        vertexBuffer = bgfx::createVertexBuffer(
-            bgfx::copy(kVertices, sizeof(kVertices)), layout);
-        indexBuffer =
-            bgfx::createIndexBuffer(bgfx::copy(kIndices, sizeof(kIndices)));
     }
 
-    void loadTexture(uint8_t *pixels, uint16_t w, uint16_t h);
+    void loadTexture(uint8_t *pixels, uint16_t w, uint16_t h) override;
+    void uploadMesh() override;
 };

@@ -232,15 +232,22 @@ int main() {
              bx::Vec3(0.9f, 0.9f, 0.9f));
     Cube c15(bx::Vec3(1, -2, -4), bx::Vec3(80, 20, 55),
              bx::Vec3(1.1f, 0.8f, 1.3f));
-    std::vector<Cube> cubes = {c1, c2,  c3,  c4,  c5,  c6,  c7, c8,
-                               c9, c10, c11, c12, c13, c14, c15};
+    Cube groundPlane(bx::Vec3(0, -0.5f, 0), bx::Vec3(0, 0, 0),
+                     bx::Vec3(20, 0.5f, 20));
+
+    Cube player(bx::Vec3(0, 3, 0), bx::Vec3(0, 0, 0), bx::Vec3(1, 1, 1));
+    // std::vector<Cube> cubes = {c1, c2,  c3,  c4,  c5,  c6,  c7, c8,
+    //                           c9, c10, c11, c12, c13, c14, c15};
+    std::vector<Cube> cubes = {groundPlane, player};
 
     // load texture
     int w, h, channels;
     stbi_uc *img = stbi_load("assets/image.png", &w, &h, &channels, 4);
     if (img) {
-        for (auto &c : cubes)
+        for (auto &c : cubes) {
             c.loadTexture(img, w, h);
+            c.uploadMesh();
+        }
     }
 
     // projections
