@@ -8,6 +8,9 @@
 #include <string>
 #include <vector>
 
+#include "Cube.h"
+#include "Utils.h"
+
 #if defined(__linux__)
 #define GLFW_EXPOSE_NATIVE_X11
 #define GLFW_EXPOSE_NATIVE_WAYLAND
@@ -181,92 +184,6 @@ class App {
 
     bool appShouldClose() const {
         return glfwWindowShouldClose(handle) == GLFW_TRUE;
-    }
-};
-
-struct Vertex {
-    float x, y, z;
-    float u, v;
-};
-
-struct Transform {
-    bx::Vec3 position;
-    bx::Vec3 rotation;
-    bx::Vec3 scale;
-
-    void toMatrix(float *model) const {
-        bx::mtxSRT(model, scale.x, scale.y, scale.z, rotation.x, rotation.y,
-                   rotation.z, position.x, position.y, position.z);
-    }
-};
-
-class Cube {
-  private:
-    static inline const Vertex kVertices[] = {
-        // -Z face
-        {-1.0f, 1.0f, -1.0f, 0.0f, 0.0f},
-        {1.0f, 1.0f, -1.0f, 1.0f, 0.0f},
-        {-1.0f, -1.0f, -1.0f, 0.0f, 1.0f},
-        {1.0f, -1.0f, -1.0f, 1.0f, 1.0f},
-        // +Z face
-        {1.0f, 1.0f, 1.0f, 0.0f, 0.0f},
-        {-1.0f, 1.0f, 1.0f, 1.0f, 0.0f},
-        {1.0f, -1.0f, 1.0f, 0.0f, 1.0f},
-        {-1.0f, -1.0f, 1.0f, 1.0f, 1.0f},
-        // -X face
-        {-1.0f, 1.0f, 1.0f, 0.0f, 0.0f},
-        {-1.0f, 1.0f, -1.0f, 1.0f, 0.0f},
-        {-1.0f, -1.0f, 1.0f, 0.0f, 1.0f},
-        {-1.0f, -1.0f, -1.0f, 1.0f, 1.0f},
-        // +X face
-        {1.0f, 1.0f, -1.0f, 0.0f, 0.0f},
-        {1.0f, 1.0f, 1.0f, 1.0f, 0.0f},
-        {1.0f, -1.0f, -1.0f, 0.0f, 1.0f},
-        {1.0f, -1.0f, 1.0f, 1.0f, 1.0f},
-        // +Y face
-        {-1.0f, 1.0f, 1.0f, 0.0f, 0.0f},
-        {1.0f, 1.0f, 1.0f, 1.0f, 0.0f},
-        {-1.0f, 1.0f, -1.0f, 0.0f, 1.0f},
-        {1.0f, 1.0f, -1.0f, 1.0f, 1.0f},
-        // -Y face
-        {1.0f, -1.0f, 1.0f, 0.0f, 0.0f},
-        {-1.0f, -1.0f, 1.0f, 1.0f, 0.0f},
-        {1.0f, -1.0f, -1.0f, 0.0f, 1.0f},
-        {-1.0f, -1.0f, -1.0f, 1.0f, 1.0f},
-    };
-
-    static inline const uint16_t kIndices[] = {
-        0,  2,  1,  1,  2,  3,  4,  6,  5,  5,  6,  7,  8,  10, 9,
-        9,  10, 11, 12, 14, 13, 13, 14, 15, 16, 18, 17, 17, 18, 19, // +Y
-        20, 22, 21, 21, 22, 23,
-    };
-
-    bgfx::VertexLayout layout;
-
-  public:
-    bgfx::VertexBufferHandle vertexBuffer;
-    bgfx::IndexBufferHandle indexBuffer;
-    bgfx::TextureHandle textureHandle;
-    Transform transform;
-
-    Cube(bx::Vec3 position, bx::Vec3 rotation, bx::Vec3 scale)
-        : transform(position, rotation, scale) {
-        layout.begin()
-            .add(bgfx::Attrib::Position, 3, bgfx::AttribType::Float)
-            .add(bgfx::Attrib::TexCoord0, 2, bgfx::AttribType::Float, true)
-            .end();
-
-        vertexBuffer = bgfx::createVertexBuffer(
-            bgfx::copy(kVertices, sizeof(kVertices)), layout);
-        indexBuffer =
-            bgfx::createIndexBuffer(bgfx::copy(kIndices, sizeof(kIndices)));
-    }
-
-    void loadTexture(uint8_t *pixels, uint16_t w, uint16_t h) {
-        const bgfx::Memory *memory = bgfx::copy(pixels, w * h * 4);
-        textureHandle =
-            bgfx::createTexture2D(w, h, false, 1, bgfx::TextureFormat::RGBA8,
-                                  BGFX_SAMPLER_V_CLAMP, memory);
     }
 };
 
