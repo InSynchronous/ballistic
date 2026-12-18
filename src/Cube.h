@@ -55,7 +55,10 @@ class Cube : public Renderable {
         : Renderable(position, rotation, scale) {
         auto *shape = Physics::getCommon().createBoxShape(
             reactphysics3d::Vector3(scale.x, scale.y, scale.z));
+
         body->addCollider(shape, rp3d::Transform::identity());
+        rp3d::Collider *collider = body->getCollider(0);
+        collider->getMaterial().setBounciness(0.9f);
         body->setType(dynamic ? rp3d::BodyType::DYNAMIC
                               : rp3d::BodyType::STATIC);
     }
