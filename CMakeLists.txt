@@ -19,20 +19,13 @@ set(GLFW_INSTALL OFF CACHE BOOL "" FORCE)
 
 add_subdirectory(submodules/glfw)
 
-
-set(JPH_BUILD_SAMPLES OFF CACHE BOOL "" FORCE)
-set(JPH_BUILD_TESTS OFF CACHE BOOL "" FORCE)
-set(JPH_BUILD_VIEWER OFF CACHE BOOL "" FORCE)
-
-set(JPH_USE_DX12 OFF CACHE BOOL "" FORCE)
-set(JPH_USE_VK OFF CACHE BOOL "" FORCE)
-set(JPH_USE_MTL OFF CACHE BOOL "" FORCE)
-set(JPH_USE_CPU_COMPUTE OFF CACHE BOOL "" FORCE)
-
-add_subdirectory(submodules/JoltPhysics/Build)
-
 set(BGFX_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(BGFX_BUILD_TOOLS ON CACHE BOOL "" FORCE)
+
+set(RP3D_COMPILE_TESTBED OFF CACHE BOOL "" FORCE)
+set(RP3D_COMPILE_TESTS OFF CACHE BOOL "" FORCE)
+
+add_subdirectory(submodules/reactphysics3d)
 
 add_subdirectory(submodules/bgfx.cmake)
 
@@ -69,7 +62,7 @@ target_include_directories(Ballistic PRIVATE
 
 target_link_libraries(Ballistic PRIVATE
     glfw
-    Jolt
     bgfx
     bx
+    ReactPhysics3D::reactphysics3d
 )
