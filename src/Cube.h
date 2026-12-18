@@ -4,6 +4,9 @@
 #include "Utils.h"
 #include "bgfx/bgfx.h"
 #include "bx/math.h"
+#include "reactphysics3d/engine/PhysicsWorld.h"
+
+#include <reactphysics3d/reactphysics3d.h>
 
 class Cube : public Renderable {
   private:
@@ -47,12 +50,14 @@ class Cube : public Renderable {
     };
 
   public:
-    Cube(bx::Vec3 position, bx::Vec3 rotation, bx::Vec3 scale)
+    Cube(bx::Vec3 position, bx::Vec3 rotation, bx::Vec3 scale,
+         bool dynamic = false)
         : Renderable(position, rotation, scale) {
-        layout.begin()
-            .add(bgfx::Attrib::Position, 3, bgfx::AttribType::Float)
-            .add(bgfx::Attrib::TexCoord0, 2, bgfx::AttribType::Float, true)
-            .end();
+        auto *shape = Physics::getCommon().createBoxShape(
+            reactphysics3d::Vector3(scale.x, scale.y, scale.z));
+        body->addCollider(shape, rp3d::Transform::identity());
+        body->setType(dynamic ? rp3d::BodyType::DYNAMIC
+                              : rp3d::BodyType::STATIC);
     }
 
     void loadTexture(uint8_t *pixels, uint16_t w, uint16_t h) override;

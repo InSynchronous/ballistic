@@ -1,20 +1,67 @@
 #pragma once
 
+#include "Physics.h"
 #include "Utils.h"
 #include "bgfx/bgfx.h"
+#include "reactphysics3d/reactphysics3d.h"
+#include <cmath>
 
 class Renderable {
   protected:
     bgfx::VertexLayout layout;
-
-  public:
-    Renderable(bx::Vec3 position, bx::Vec3 rotation, bx::Vec3 scale)
-        : transform(position, rotation, scale) {}
-
     bgfx::VertexBufferHandle vertexBuffer;
     bgfx::IndexBufferHandle indexBuffer;
     bgfx::TextureHandle textureHandle;
-    Transform transform;
+
+    rp3d::RigidBody *body;
+    bx::Vec3 scale;
+
+  public:
+    Renderable(bx::Vec3 position, bx::Vec3 rotation, bx::Vec3 scale)
+        : scale(scale) {
+        rp3d::Transform transform(
+            rp3d::Vector3(position.x, position.y, position.z),
+            rp3d::Quaternion::fromEulerAngles(rotation.x, rotation.y,
+                                              rotation.z));
+
+        body = Physics::getWorld().createRigidBody(transform);
+        body->setType(rp3d::BodyType::DYNAMIC);
+
+        // bgfx
+        layout.begin()
+            .add(bgfx::Attrib::Position, 3, bgfx::AttribType::Float)
+            .add(bgfx::Attrib::TexCoord0, 2, bgfx::AttribType::Float, true)
+            .end();
+    }
+
+    const bgfx::IndexBufferHandle &getIndexBuffer() { return indexBuffer; }
+    const bgfx::VertexBufferHandle &getVertexBuffer() { return vertexBuffer; }
+    const bgfx::TextureHandle &getTextureHandle() { return textureHandle; }
+    Transform asTransform() {
+        const rp3d::Transform &transform = body->getTransform();
+
+        const rp3d::Vector3 &position = transform.getPosition();
+        const rp3d::Quaternion &q = transform.getOrientation();
+
+        float x = q.x;
+        float y = q.y;
+        float z = q.z;
+        float w = q.w;
+
+        float sinr = 2.0f * (w * x + y * z);
+        float cosr = 1.0f - 2.0f * (x * x + y * y);
+        float roll = std::atan2(sinr, cosr);
+        float sinp = 2.0f * (w * y - z * x);
+        float pitch = std::abs(sinp) >= 1.0f
+                          ? std::copysign(float(M_PI) / 2.0f, sinp)
+                          : std::asin(sinp);
+        float siny = 2.0f * (w * z + x * y);
+        float cosy = 1.0f - 2.0f * (y * y + z * z);
+        float yaw = std::atan2(siny, cosy);
+
+        return Transform(bx::Vec3{position.x, position.y, position.z},
+                         bx::Vec3{roll, pitch, yaw}, scale);
+    }
 
     virtual void loadTexture(uint8_t *pixels, uint16_t w, uint16_t h) = 0;
     virtual void uploadMesh() = 0;

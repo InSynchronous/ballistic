@@ -1,4 +1,5 @@
 #include "App.h"
+#include "Physics.h"
 #include "stb_image.h"
 #include <GLFW/glfw3.h>
 #include <bgfx/bgfx.h>
@@ -8,10 +9,10 @@
 #include <vector>
 
 #include "Cube.h"
-#include "Utils.h"
 
 int main() {
 
+    Physics::init();
     App app = App(1280, 720);
 
     bgfx::RendererType::Enum type = bgfx::getRendererType();
@@ -29,49 +30,39 @@ int main() {
         throw std::runtime_error("Unsupported graphics type");
     }
 
-    Cube c1(bx::Vec3(0, 0, 0), bx::Vec3(0, 0, 0), bx::Vec3(1, 1, 1));
-    Cube c2(bx::Vec3(2, 0, 1), bx::Vec3(20, 35, 0), bx::Vec3(0.5f, 0.5f, 0.5f));
-    Cube c3(bx::Vec3(-2, 1, 2), bx::Vec3(45, 0, 20),
-            bx::Vec3(1.5f, 1.0f, 0.8f));
-    Cube c4(bx::Vec3(3, -1, -2), bx::Vec3(0, 60, 30),
-            bx::Vec3(0.7f, 1.2f, 0.7f));
-    Cube c5(bx::Vec3(-3, 2, -1), bx::Vec3(90, 20, 45),
-            bx::Vec3(1.0f, 1.5f, 1.0f));
-    Cube c6(bx::Vec3(1, 3, 2), bx::Vec3(15, 90, 0), bx::Vec3(0.4f, 0.4f, 0.4f));
-    Cube c7(bx::Vec3(-1, -2, 3), bx::Vec3(30, 45, 60),
-            bx::Vec3(1.2f, 0.6f, 1.2f));
-    Cube c8(bx::Vec3(4, 1, 1), bx::Vec3(0, 25, 75), bx::Vec3(0.8f, 0.8f, 1.4f));
-    Cube c9(bx::Vec3(-4, 0, 0), bx::Vec3(55, 10, 15),
-            bx::Vec3(1.3f, 0.7f, 0.7f));
-    Cube c10(bx::Vec3(0, -3, -2), bx::Vec3(10, 80, 40),
-             bx::Vec3(0.6f, 1.0f, 1.5f));
-    Cube c11(bx::Vec3(2, 2, -3), bx::Vec3(35, 15, 90),
-             bx::Vec3(1.0f, 1.0f, 1.0f));
-    Cube c12(bx::Vec3(-2, -1, -3), bx::Vec3(70, 40, 10),
-             bx::Vec3(0.5f, 1.3f, 0.9f));
-    Cube c13(bx::Vec3(3, 3, 3), bx::Vec3(25, 65, 35),
-             bx::Vec3(1.4f, 0.5f, 0.5f));
-    Cube c14(bx::Vec3(-3, -2, 2), bx::Vec3(45, 45, 45),
-             bx::Vec3(0.9f, 0.9f, 0.9f));
-    Cube c15(bx::Vec3(1, -2, -4), bx::Vec3(80, 20, 55),
-             bx::Vec3(1.1f, 0.8f, 1.3f));
     Cube groundPlane(bx::Vec3(0, -0.5f, 0), bx::Vec3(0, 0, 0),
                      bx::Vec3(20, 0.5f, 20));
+    Cube player(bx::Vec3(0, 3, 0), bx::Vec3(0, 0, 0), bx::Vec3(1, 1, 1), true);
 
-    Cube player(bx::Vec3(0, 3, 0), bx::Vec3(0, 0, 0), bx::Vec3(1, 1, 1));
-    // std::vector<Cube> cubes = {c1, c2,  c3,  c4,  c5,  c6,  c7, c8,
-    //                           c9, c10, c11, c12, c13, c14, c15};
-    std::vector<Cube> cubes = {groundPlane, player};
+    std::vector<Cube> cubes;
 
-    // load texture
+    cubes.emplace_back(bx::Vec3(0, -0.5f, 0), bx::Vec3(0, 0, 0),
+                       bx::Vec3(20, 0.5f, 20));
+
+    cubes.emplace_back(bx::Vec3(0, 3, 0), bx::Vec3(0, 0, 0), bx::Vec3(1, 1, 1),
+                       true);
+
     int w, h, channels;
-    stbi_uc *img = stbi_load("assets/image.png", &w, &h, &channels, 4);
-    if (img) {
-        for (auto &c : cubes) {
-            c.loadTexture(img, w, h);
-            c.uploadMesh();
-        }
+
+    stbi_uc *img = stbi_load("assets/white.png", &w, &h, &channels, 4);
+
+    if (!img) {
+        throw std::runtime_error("Failed to load white.png");
     }
+
+    cubes[0].loadTexture(img, w, h);
+    cubes[0].uploadMesh();
+    stbi_image_free(img);
+
+    img = stbi_load("assets/magenta.png", &w, &h, &channels, 4);
+
+    if (!img) {
+        throw std::runtime_error("Failed to load magenta.png");
+    }
+
+    cubes[1].loadTexture(img, w, h);
+    cubes[1].uploadMesh();
+    stbi_image_free(img);
 
     // projections
     float model[16];
@@ -83,6 +74,7 @@ int main() {
     bgfx::UniformHandle sampler =
         bgfx::createUniform("s_texColor", bgfx::UniformType::Sampler);
 
+    double lastTime = glfwGetTime();
     while (!app.appShouldClose()) {
         glfwPollEvents();
 
@@ -100,9 +92,16 @@ int main() {
             app.setScreen();
         }
 
+        // physics engine
+        double currentTime = glfwGetTime();
+        float deltaTime = float(currentTime - lastTime);
+        lastTime = currentTime;
+
+        Physics::update(deltaTime);
+
         // model, view projection
         for (auto &cube : cubes) {
-            cube.transform.toMatrix(model);
+            cube.asTransform().toMatrix(model);
             bx::mtxLookAt(view, bx::Vec3(2.2f, 1.8f, -5.8f),
                           bx::Vec3(0.0f, 0.0f, 0.0f));
             bx::mtxProj(projection, 50.0f, aspect, 0.1f, 100.0f,
@@ -115,10 +114,10 @@ int main() {
             bgfx::setState(BGFX_STATE_WRITE_RGB | BGFX_STATE_WRITE_A |
                            BGFX_STATE_WRITE_Z | BGFX_STATE_DEPTH_TEST_LESS |
                            BGFX_STATE_CULL_CW);
-            bgfx::setVertexBuffer(0, cube.vertexBuffer);
-            bgfx::setIndexBuffer(cube.indexBuffer);
+            bgfx::setVertexBuffer(0, cube.getVertexBuffer());
+            bgfx::setIndexBuffer(cube.getIndexBuffer());
 
-            bgfx::setTexture(0, sampler, cube.textureHandle);
+            bgfx::setTexture(0, sampler, cube.getTextureHandle());
 
             bgfx::submit(0, app.program);
         }
