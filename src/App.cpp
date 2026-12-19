@@ -1,4 +1,5 @@
 #include "App.h"
+#include "GLFW/glfw3.h"
 inline std::vector<char> App::loadFile(const std::string &path) {
     std::ifstream file(path, std::ios::binary);
     if (!file) {
@@ -114,6 +115,12 @@ void App::loadProgram(const std::string vs_src, std::string fs_src) {
         throw std::runtime_error("Shader creation failed");
     }
     this->program = bgfx::createProgram(vertexShader, fragmentShader, true);
+}
+
+void App::setCallback(void (*callback)(GLFWwindow *window, int key,
+                                       int scancode, int action, int mods)) {
+
+    glfwSetKeyCallback(handle, callback);
 }
 
 void App::setScreen() const {

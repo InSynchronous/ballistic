@@ -4,11 +4,33 @@
 #include <GLFW/glfw3.h>
 #include <bgfx/bgfx.h>
 #include <bx/math.h>
+#include <cstdio>
 #include <stdexcept>
 #include <string>
 #include <vector>
 
 #include "Cube.h"
+
+bx::Vec3 cameraPos = {2.2f, 1.8f, -5.8f};
+bx::Vec3 cameraUp = {0.0f, 1.0f, 0.0f};
+
+float yaw = 0.0f;
+float pitch = 0.0f;
+
+struct AppState {
+    bool keys[GLFW_KEY_LAST + 1] = {false};
+};
+
+AppState state;
+
+void key_callback(GLFWwindow *window, int key, int scancode, int action,
+                  int mods) {
+    if (action == GLFW_PRESS) {
+        state.keys[key] = true;
+    } else if (action == GLFW_RELEASE) {
+        state.keys[key] = false;
+    }
+}
 
 int main() {
 
@@ -74,6 +96,8 @@ int main() {
     bgfx::UniformHandle sampler =
         bgfx::createUniform("s_texColor", bgfx::UniformType::Sampler);
 
+    app.setCallback(key_callback);
+
     double lastTime = glfwGetTime();
     while (!app.appShouldClose()) {
         glfwPollEvents();
@@ -99,11 +123,61 @@ int main() {
 
         Physics::update(deltaTime);
 
+        // camera
+        float speed = 5.0f * deltaTime;
+        float rotSpeed = 90.0f * deltaTime;
+
+        if (state.keys[GLFW_KEY_UP]) {
+            pitch += rotSpeed;
+        }
+        if (state.keys[GLFW_KEY_DOWN]) {
+            pitch -= rotSpeed;
+        }
+
+        if (state.keys[GLFW_KEY_RIGHT]) {
+            yaw += rotSpeed;
+        }
+        if (state.keys[GLFW_KEY_LEFT]) {
+            yaw -= rotSpeed;
+        }
+        pitch = bx::clamp(pitch, -89.0f, 89.0f);
+
+        float radYaw = bx::toRad(yaw);
+        float radPitch = bx::toRad(pitch);
+
+        bx::Vec3 cameraFront = bx::normalize(
+            bx::Vec3(bx::sin(radYaw) * bx::cos(radPitch), bx::sin(radPitch),
+                     bx::cos(radYaw) * bx::cos(radPitch)));
+
+        bx::Vec3 worldUp = {0.0f, 1.0f, 0.0f};
+        bx::Vec3 right = bx::normalize(bx::cross(worldUp, cameraFront));
+
+        if (state.keys[GLFW_KEY_W]) {
+            cameraPos = bx::add(cameraPos, bx::mul(cameraFront, speed));
+        }
+        if (state.keys[GLFW_KEY_S]) {
+            cameraPos = bx::sub(cameraPos, bx::mul(cameraFront, speed));
+        }
+
+        if (state.keys[GLFW_KEY_D]) {
+            cameraPos = bx::add(cameraPos, bx::mul(right, speed));
+        }
+        if (state.keys[GLFW_KEY_A]) {
+            cameraPos = bx::sub(cameraPos, bx::mul(right, speed));
+        }
+
+        if (state.keys[GLFW_KEY_LEFT_SHIFT] || state.keys[GLFW_KEY_SPACE]) {
+            cameraPos.y += speed;
+        }
+        if (state.keys[GLFW_KEY_LEFT_CONTROL]) {
+            cameraPos.y -= speed;
+        }
+
         // model, view projection
         for (auto &cube : cubes) {
             cube.asTransform().toMatrix(model);
-            bx::mtxLookAt(view, bx::Vec3(2.2f, 1.8f, -5.8f),
-                          bx::Vec3(0.0f, 0.0f, 0.0f));
+            bx::Vec3 target = bx::add(cameraPos, cameraFront);
+            bx::mtxLookAt(view, cameraPos, target, cameraUp);
             bx::mtxProj(projection, 50.0f, aspect, 0.1f, 100.0f,
                         bgfx::getCaps()->homogeneousDepth);
             bgfx::setViewRect(0, 0, 0, static_cast<uint16_t>(app.width),

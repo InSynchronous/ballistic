@@ -67,6 +67,9 @@ class App {
 
     void loadProgram(const std::string vs_src, std::string fs_src);
 
+    void setCallback(void (*callback)(GLFWwindow *window, int key, int scancode,
+                                      int action, int mods));
+
     void setScreen() const;
 
     bool appShouldClose() const;
