@@ -57,13 +57,8 @@ int main() {
 
     // projections
     while (!renderer.stopping()) {
-
-        // physics engine
         float deltaTime = renderer.getDeltaTime();
-        Physics::update(deltaTime);
-
-        // camera
-        float speed = 5.0f * deltaTime;
+        float acceleration = 0.5f;
         float rotSpeed = 90.0f * deltaTime;
 
         if (state.keys[GLFW_KEY_UP]) {
@@ -84,48 +79,38 @@ int main() {
         float radYaw = bx::toRad(yaw);
         float radPitch = bx::toRad(pitch);
 
-        bx::Vec3 cameraFront = bx::normalize(
+        camera.cameraFront = bx::normalize(
             bx::Vec3(bx::sin(radYaw) * bx::cos(radPitch), bx::sin(radPitch),
                      bx::cos(radYaw) * bx::cos(radPitch)));
 
         bx::Vec3 worldUp = {0.0f, 1.0f, 0.0f};
 
-        bx::Vec3 right = bx::normalize(bx::cross(worldUp, cameraFront));
-        bx::Vec3 forward =
-            bx::normalize(bx::Vec3(cameraFront.x, 0.0f, cameraFront.z));
+        bx::Vec3 right = bx::normalize(bx::cross(worldUp, camera.cameraFront));
+        bx::Vec3 forward = bx::normalize(
+            bx::Vec3(camera.cameraFront.x, 0.0f, camera.cameraFront.z));
 
         right = bx::normalize(bx::cross(worldUp, forward));
 
+        bx::Vec3 force = {0, 0, 0};
         if (state.keys[GLFW_KEY_W]) {
-            player->translate(bx::mul(forward, speed));
+            force = bx::add(force, bx::mul(forward, acceleration));
         }
 
         if (state.keys[GLFW_KEY_S]) {
-            player->translate(bx::mul(forward, -speed));
+            force = bx::add(force, bx::mul(forward, -acceleration));
         }
 
         if (state.keys[GLFW_KEY_D]) {
-            player->translate(bx::mul(right, speed));
+            force = bx::add(force, bx::mul(right, acceleration));
         }
 
         if (state.keys[GLFW_KEY_A]) {
-            player->translate(bx::mul(right, -speed));
+            force = bx::add(force, bx::mul(right, -acceleration));
         }
 
-        if (state.keys[GLFW_KEY_SPACE] || state.keys[GLFW_KEY_LEFT_SHIFT]) {
-            player->translate(bx::Vec3(0.0f, 2.0f * speed, 0.0f));
-        }
+        player->applyForce(bx::mul(force, 1.0f));
 
-        if (state.keys[GLFW_KEY_LEFT_CONTROL]) {
-            player->translate(bx::Vec3(0.0f, -2.0f * speed, 0.0f));
-        }
-        if (state.keys[GLFW_KEY_LEFT_SHIFT] || state.keys[GLFW_KEY_SPACE]) {
-            player->translate(bx::mul(bx::Vec3{0, 1, 0}, 2 * speed));
-        }
-        if (state.keys[GLFW_KEY_LEFT_CONTROL]) {
-            player->translate(bx::mul(bx::Vec3{0, 1, 0}, -2 * speed));
-        }
-
+        Physics::update(deltaTime);
         playerPos = player->getPosition();
 
         float orbitDistance = bx::length(cameraOffset);

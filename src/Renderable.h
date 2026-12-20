@@ -3,6 +3,7 @@
 #include "Physics.h"
 #include "Utils.h"
 #include "bgfx/bgfx.h"
+#include "bx/math.h"
 #include "reactphysics3d/mathematics/Transform.h"
 #include "reactphysics3d/reactphysics3d.h"
 #include <cmath>
@@ -74,6 +75,10 @@ class Renderable {
 
         body->setTransform(
             rp3d::Transform(newPosition, current.getOrientation()));
+    }
+
+    void applyForce(bx::Vec3 f) {
+        body->applyWorldForceAtCenterOfMass(rp3d::Vector3{f.x, f.y, f.z});
     }
 
     void setRotation(bx::Vec3 r) {
