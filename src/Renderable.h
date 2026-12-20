@@ -38,7 +38,7 @@ class Renderable {
     const bgfx::IndexBufferHandle &getIndexBuffer() { return indexBuffer; }
     const bgfx::VertexBufferHandle &getVertexBuffer() { return vertexBuffer; }
     const bgfx::TextureHandle &getTextureHandle() { return textureHandle; }
-    Transform asTransform() {
+    viewTransform asTransform() {
         const rp3d::Transform &transform = body->getTransform();
 
         const rp3d::Vector3 &position = transform.getPosition();
@@ -60,8 +60,8 @@ class Renderable {
         float cosy = 1.0f - 2.0f * (y * y + z * z);
         float yaw = std::atan2(siny, cosy);
 
-        return Transform(bx::Vec3{position.x, position.y, position.z},
-                         bx::Vec3{roll, pitch, yaw}, scale);
+        return viewTransform(bx::Vec3{position.x, position.y, position.z},
+                             bx::Vec3{roll, pitch, yaw}, scale);
     }
 
     void translate(bx::Vec3 t) {
