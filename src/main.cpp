@@ -25,13 +25,13 @@ int main() {
     Renderer renderer(camera);
     camera.asView = asView;
 
-    std::shared_ptr<Cube> ground = std::make_shared<Cube>(
+    std::shared_ptr<Renderable> ground = std::make_shared<Cube>(
         bx::Vec3(0, -0.5f, 0), bx::Vec3(0, 0, 0), bx::Vec3(20, 0.5f, 20));
-    std::shared_ptr<Cube> player = std::make_shared<Cube>(
+    std::shared_ptr<Renderable> player = std::make_shared<Cube>(
         bx::Vec3(0, 3, 0), bx::Vec3(0, 0, 0), bx::Vec3(1, 1, 1), true);
 
-    renderer.addCube(ground);
-    renderer.addCube(player);
+    renderer.addEntity(ground);
+    renderer.addEntity(player);
 
     int w, h, channels;
 

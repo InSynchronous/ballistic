@@ -18,7 +18,9 @@ Renderer::Renderer(const Camera &ref) : cameraRef(ref), app{1280, 720} {
     }
 }
 
-void Renderer::addCube(std::shared_ptr<Cube> cube) { cubes.push_back(cube); }
+void Renderer::addEntity(std::shared_ptr<Renderable> entity) {
+    entities.push_back(entity);
+}
 
 void Renderer::key_callback(GLFWwindow *window, int key, int scancode,
                             int action, int mods) {
@@ -65,8 +67,8 @@ void Renderer::render() {
     lastTime = currentTime;
 
     // model, view projection
-    for (auto &cube : cubes) {
-        auto transform = cube->asTransform();
+    for (auto &entity : entities) {
+        auto transform = entity->asTransform();
         transform.toMatrix(model);
         cameraRef.asView(view);
         bx::mtxProj(projection, 50.0f, aspect, 0.1f, 100.0f,
@@ -79,10 +81,10 @@ void Renderer::render() {
         bgfx::setState(BGFX_STATE_WRITE_RGB | BGFX_STATE_WRITE_A |
                        BGFX_STATE_WRITE_Z | BGFX_STATE_DEPTH_TEST_LESS |
                        BGFX_STATE_CULL_CW);
-        bgfx::setVertexBuffer(0, cube->getVertexBuffer());
-        bgfx::setIndexBuffer(cube->getIndexBuffer());
+        bgfx::setVertexBuffer(0, entity->getVertexBuffer());
+        bgfx::setIndexBuffer(entity->getIndexBuffer());
 
-        bgfx::setTexture(0, sampler, cube->getTextureHandle());
+        bgfx::setTexture(0, sampler, entity->getTextureHandle());
 
         bgfx::submit(0, app.program);
     }

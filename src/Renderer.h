@@ -12,7 +12,7 @@ class Renderer {
     const Camera &cameraRef;
     App app;
 
-    std::vector<std::shared_ptr<Cube>> cubes;
+    std::vector<std::shared_ptr<Renderable>> entities;
     static void key_callback(GLFWwindow *window, int key, int scancode,
                              int action, int mods);
 
@@ -21,7 +21,7 @@ class Renderer {
 
   public:
     Renderer(const Camera &ref);
-    void addCube(std::shared_ptr<Cube>);
+    void addEntity(std::shared_ptr<Renderable>);
     void render();
     bool stopping() const;
     double getDeltaTime() const;
