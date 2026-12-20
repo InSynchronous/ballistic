@@ -76,6 +76,16 @@ class Renderable {
             rp3d::Transform(newPosition, current.getOrientation()));
     }
 
+    void setRotation(bx::Vec3 r) {
+        body->setIsSleeping(false);
+
+        rp3d::Transform current = body->getTransform();
+
+        body->setTransform(
+            rp3d::Transform(current.getPosition(),
+                            rp3d::Quaternion::fromEulerAngles(r.x, r.y, r.z)));
+    }
+
     bx::Vec3 getPosition() {
         rp3d::Transform current = body->getTransform();
         auto v = current.getPosition();

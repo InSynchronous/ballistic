@@ -34,7 +34,6 @@ void key_callback(GLFWwindow *window, int key, int scancode, int action,
 }
 
 int main() {
-
     Physics::init();
     App app = App(1280, 720);
 
@@ -142,26 +141,41 @@ int main() {
         float radYaw = bx::toRad(yaw);
         float radPitch = bx::toRad(pitch);
 
-        bx::Vec3 cameraFront =
-            bx::normalize(bx::Vec3(bx::sin(radYaw), 0.0f, bx::cos(radYaw)));
+        bx::Vec3 cameraFront = bx::normalize(
+            bx::Vec3(bx::sin(radYaw) * bx::cos(radPitch), bx::sin(radPitch),
+                     bx::cos(radYaw) * bx::cos(radPitch)));
 
         bx::Vec3 worldUp = {0.0f, 1.0f, 0.0f};
+
         bx::Vec3 right = bx::normalize(bx::cross(worldUp, cameraFront));
+        bx::Vec3 forward =
+            bx::normalize(bx::Vec3(cameraFront.x, 0.0f, cameraFront.z));
+
+        right = bx::normalize(bx::cross(worldUp, forward));
 
         if (state.keys[GLFW_KEY_W]) {
-            cubes[1].translate(bx::mul(cameraFront, speed));
+            cubes[1].translate(bx::mul(forward, speed));
         }
+
         if (state.keys[GLFW_KEY_S]) {
-            cubes[1].translate(bx::mul(cameraFront, -speed));
+            cubes[1].translate(bx::mul(forward, -speed));
         }
 
         if (state.keys[GLFW_KEY_D]) {
             cubes[1].translate(bx::mul(right, speed));
         }
+
         if (state.keys[GLFW_KEY_A]) {
             cubes[1].translate(bx::mul(right, -speed));
         }
 
+        if (state.keys[GLFW_KEY_SPACE] || state.keys[GLFW_KEY_LEFT_SHIFT]) {
+            cubes[1].translate(bx::Vec3(0.0f, 2.0f * speed, 0.0f));
+        }
+
+        if (state.keys[GLFW_KEY_LEFT_CONTROL]) {
+            cubes[1].translate(bx::Vec3(0.0f, -2.0f * speed, 0.0f));
+        }
         if (state.keys[GLFW_KEY_LEFT_SHIFT] || state.keys[GLFW_KEY_SPACE]) {
             cubes[1].translate(bx::mul(bx::Vec3{0, 1, 0}, 2 * speed));
         }
@@ -172,30 +186,23 @@ int main() {
         bx::Vec3 playerPosition = cubes[1].getPosition();
 
         float orbitDistance = bx::length(cameraOffset);
-        bx::Vec3 orbitOffset =
-            bx::Vec3(-bx::sin(radYaw) * bx::cos(radPitch), bx::sin(radPitch),
-                     -bx::cos(radYaw) * bx::cos(radPitch));
+
+        bx::Vec3 orbitOffset(-bx::sin(radYaw) * bx::cos(radPitch),
+                             bx::sin(radPitch),
+                             -bx::cos(radYaw) * bx::cos(radPitch));
+
         cameraPos =
             bx::add(playerPosition, bx::mul(orbitOffset, orbitDistance));
 
-        bx::Vec3 moveDirection = bx::add(
-            bx::mul(cameraFront,
-                    static_cast<float>((state.keys[GLFW_KEY_W] ? 1 : 0) -
-                                       (state.keys[GLFW_KEY_S] ? 1 : 0))),
-            bx::mul(right,
-                    static_cast<float>((state.keys[GLFW_KEY_D] ? 1 : 0) -
-                                       (state.keys[GLFW_KEY_A] ? 1 : 0))));
-        if (bx::dot(moveDirection, moveDirection) == 0.0f) {
-            moveDirection = cameraFront;
+        if (state.keys[GLFW_KEY_W] || state.keys[GLFW_KEY_S]) {
+            float playerRotationY = bx::atan2(-forward.x, forward.z);
+
+            cubes[1].setRotation(bx::Vec3(0.0f, playerRotationY, 0.0f));
         }
-        float playerRotationY = bx::atan2(-moveDirection.x, moveDirection.z);
 
         // model, view projection
         for (auto &cube : cubes) {
             auto transform = cube.asTransform();
-            if (&cube == &cubes[1]) {
-                transform.rotation.y = playerRotationY;
-            }
             transform.toMatrix(model);
             bx::Vec3 target = playerPosition;
             bx::mtxLookAt(view, cameraPos, target, cameraUp);
