@@ -3,6 +3,7 @@
 #include "Physics.h"
 #include "Utils.h"
 #include "bgfx/bgfx.h"
+#include "reactphysics3d/mathematics/Transform.h"
 #include "reactphysics3d/reactphysics3d.h"
 #include <cmath>
 
@@ -61,6 +62,24 @@ class Renderable {
 
         return Transform(bx::Vec3{position.x, position.y, position.z},
                          bx::Vec3{roll, pitch, yaw}, scale);
+    }
+
+    void translate(bx::Vec3 t) {
+        body->setIsSleeping(false);
+
+        rp3d::Transform current = body->getTransform();
+
+        rp3d::Vector3 newPosition =
+            current.getPosition() + rp3d::Vector3(t.x, t.y, t.z);
+
+        body->setTransform(
+            rp3d::Transform(newPosition, current.getOrientation()));
+    }
+
+    bx::Vec3 getPosition() {
+        rp3d::Transform current = body->getTransform();
+        auto v = current.getPosition();
+        return bx::Vec3{v.x, v.y, v.z};
     }
 
     virtual void loadTexture(uint8_t *pixels, uint16_t w, uint16_t h) = 0;

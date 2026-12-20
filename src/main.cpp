@@ -13,6 +13,7 @@
 
 bx::Vec3 cameraPos = {2.2f, 1.8f, -5.8f};
 bx::Vec3 cameraUp = {0.0f, 1.0f, 0.0f};
+bx::Vec3 cameraOffset = bx::Vec3(2.2f, 1.8f, -5.8f);
 
 float yaw = 0.0f;
 float pitch = 0.0f;
@@ -51,10 +52,6 @@ int main() {
     default:
         throw std::runtime_error("Unsupported graphics type");
     }
-
-    Cube groundPlane(bx::Vec3(0, -0.5f, 0), bx::Vec3(0, 0, 0),
-                     bx::Vec3(20, 0.5f, 20));
-    Cube player(bx::Vec3(0, 3, 0), bx::Vec3(0, 0, 0), bx::Vec3(1, 1, 1), true);
 
     std::vector<Cube> cubes;
 
@@ -145,38 +142,62 @@ int main() {
         float radYaw = bx::toRad(yaw);
         float radPitch = bx::toRad(pitch);
 
-        bx::Vec3 cameraFront = bx::normalize(
-            bx::Vec3(bx::sin(radYaw) * bx::cos(radPitch), bx::sin(radPitch),
-                     bx::cos(radYaw) * bx::cos(radPitch)));
+        bx::Vec3 cameraFront =
+            bx::normalize(bx::Vec3(bx::sin(radYaw), 0.0f, bx::cos(radYaw)));
 
         bx::Vec3 worldUp = {0.0f, 1.0f, 0.0f};
         bx::Vec3 right = bx::normalize(bx::cross(worldUp, cameraFront));
 
         if (state.keys[GLFW_KEY_W]) {
-            cameraPos = bx::add(cameraPos, bx::mul(cameraFront, speed));
+            cubes[1].translate(bx::mul(cameraFront, speed));
         }
         if (state.keys[GLFW_KEY_S]) {
-            cameraPos = bx::sub(cameraPos, bx::mul(cameraFront, speed));
+            cubes[1].translate(bx::mul(cameraFront, -speed));
         }
 
         if (state.keys[GLFW_KEY_D]) {
-            cameraPos = bx::add(cameraPos, bx::mul(right, speed));
+            cubes[1].translate(bx::mul(right, speed));
         }
         if (state.keys[GLFW_KEY_A]) {
-            cameraPos = bx::sub(cameraPos, bx::mul(right, speed));
+            cubes[1].translate(bx::mul(right, -speed));
         }
 
         if (state.keys[GLFW_KEY_LEFT_SHIFT] || state.keys[GLFW_KEY_SPACE]) {
-            cameraPos.y += speed;
+            cubes[1].translate(bx::mul(bx::Vec3{0, 1, 0}, 2 * speed));
         }
         if (state.keys[GLFW_KEY_LEFT_CONTROL]) {
-            cameraPos.y -= speed;
+            cubes[1].translate(bx::mul(bx::Vec3{0, 1, 0}, -2 * speed));
         }
+
+        bx::Vec3 playerPosition = cubes[1].getPosition();
+
+        float orbitDistance = bx::length(cameraOffset);
+        bx::Vec3 orbitOffset =
+            bx::Vec3(-bx::sin(radYaw) * bx::cos(radPitch), bx::sin(radPitch),
+                     -bx::cos(radYaw) * bx::cos(radPitch));
+        cameraPos =
+            bx::add(playerPosition, bx::mul(orbitOffset, orbitDistance));
+
+        bx::Vec3 moveDirection = bx::add(
+            bx::mul(cameraFront,
+                    static_cast<float>((state.keys[GLFW_KEY_W] ? 1 : 0) -
+                                       (state.keys[GLFW_KEY_S] ? 1 : 0))),
+            bx::mul(right,
+                    static_cast<float>((state.keys[GLFW_KEY_D] ? 1 : 0) -
+                                       (state.keys[GLFW_KEY_A] ? 1 : 0))));
+        if (bx::dot(moveDirection, moveDirection) == 0.0f) {
+            moveDirection = cameraFront;
+        }
+        float playerRotationY = bx::atan2(-moveDirection.x, moveDirection.z);
 
         // model, view projection
         for (auto &cube : cubes) {
-            cube.asTransform().toMatrix(model);
-            bx::Vec3 target = bx::add(cameraPos, cameraFront);
+            auto transform = cube.asTransform();
+            if (&cube == &cubes[1]) {
+                transform.rotation.y = playerRotationY;
+            }
+            transform.toMatrix(model);
+            bx::Vec3 target = playerPosition;
             bx::mtxLookAt(view, cameraPos, target, cameraUp);
             bx::mtxProj(projection, 50.0f, aspect, 0.1f, 100.0f,
                         bgfx::getCaps()->homogeneousDepth);

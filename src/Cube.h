@@ -58,7 +58,7 @@ class Cube : public Renderable {
 
         body->addCollider(shape, rp3d::Transform::identity());
         rp3d::Collider *collider = body->getCollider(0);
-        collider->getMaterial().setBounciness(0.9f);
+        collider->getMaterial().setBounciness(0.0f);
         body->setType(dynamic ? rp3d::BodyType::DYNAMIC
                               : rp3d::BodyType::STATIC);
     }
