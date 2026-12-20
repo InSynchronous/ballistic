@@ -1,5 +1,9 @@
 #include "App.h"
 #include "GLFW/glfw3.h"
+#include "imgui_impl_glfw.h"
+#include <imgui.h>
+#include <imgui_impl_bgfx.hpp>
+
 inline std::vector<char> App::loadFile(const std::string &path) {
     std::ifstream file(path, std::ios::binary);
     if (!file) {
@@ -101,6 +105,19 @@ App::App(uint32_t width, uint32_t height) {
             init.swapChain.flags = BGFX_RESET_VSYNC;
             bgfx::reset(BGFX_RESET_NONE, &init.swapChain);
         });
+
+    // ImGUI
+    ImGui::CreateContext();
+
+    ImGui_ImplGlfw_InitForOther(handle, true);
+
+    CGIMBGFX::InitConfig config{};
+    config.autoShaderSampler = true;
+    config.enableMultiViewport = false;
+
+    if (!CGIMBGFX::ImGui_Implbgfx_Init(config)) {
+        throw std::runtime_error("Failed to initialize ImGui bgfx backend");
+    }
 }
 
 void App::loadProgram(const std::string vs_src, std::string fs_src) {

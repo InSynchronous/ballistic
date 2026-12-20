@@ -63,7 +63,6 @@ int main() {
     player->uploadMesh();
     stbi_image_free(img);
 
-    // projections
     while (!renderer.stopping()) {
         float deltaTime = renderer.getDeltaTime();
         float acceleration = 1.0f;
@@ -144,6 +143,10 @@ int main() {
             float playerRotationY = bx::atan2(-forward.x, forward.z);
 
             player->setRotation(bx::Vec3(0.0f, playerRotationY, 0.0f));
+        }
+
+        if (player->getPosition().y < -10) {
+            player->setPosition(bx::Vec3{0, 3, 0});
         }
 
         renderer.moveLight(lightPos);

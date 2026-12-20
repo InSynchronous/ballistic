@@ -11,3 +11,9 @@
 [submodule "submodules/reactphysics3d"]
 	path = submodules/reactphysics3d
 	url = https://github.com/DanielChappuis/reactphysics3d.git
+[submodule "submodules/imgui"]
+	path = submodules/imgui
+	url = https://github.com/ocornut/imgui.git
+[submodule "submodules/imgui_impl_bgfx"]
+	path = submodules/imgui_impl_bgfx
+	url = https://github.com/cherryridge/imgui_impl_bgfx.git

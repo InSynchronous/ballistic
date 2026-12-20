@@ -27,6 +27,27 @@ set(RP3D_COMPILE_TESTS OFF CACHE BOOL "" FORCE)
 
 add_subdirectory(submodules/reactphysics3d)
 
+# imgui
+add_library(imgui STATIC
+    submodules/imgui/imgui.cpp
+    submodules/imgui/imgui_draw.cpp
+    submodules/imgui/imgui_tables.cpp
+    submodules/imgui/imgui_widgets.cpp
+)
+
+target_sources(imgui PRIVATE
+    submodules/imgui/backends/imgui_impl_glfw.cpp
+)
+
+target_include_directories(imgui PUBLIC
+    submodules/imgui
+    submodules/imgui/backends
+)
+
+target_link_libraries(imgui PUBLIC
+    glfw
+)
+
 add_subdirectory(submodules/bgfx.cmake)
 
 set(BGFX_DIR "${CMAKE_BINARY_DIR}/_deps/bgfx-src")
@@ -58,6 +79,13 @@ add_executable(Ballistic
 
 target_include_directories(Ballistic PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/src"
+    submodules/imgui
+    submodules/imgui_backends
+    submodules/imgui_impl_bgfx
+)
+
+target_compile_definitions(Ballistic PRIVATE
+    CGIMBGFX_DISABLE_MULTI_VIEWPORT
 )
 
 target_link_libraries(Ballistic PRIVATE
@@ -65,4 +93,5 @@ target_link_libraries(Ballistic PRIVATE
     bgfx
     bx
     ReactPhysics3D::reactphysics3d
+    imgui
 )

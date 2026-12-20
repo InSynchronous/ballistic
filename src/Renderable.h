@@ -96,6 +96,16 @@ class Renderable {
                             rp3d::Quaternion::fromEulerAngles(r.x, r.y, r.z)));
     }
 
+    void setPosition(bx::Vec3 p) {
+        body->setIsSleeping(false);
+        rp3d::Transform current = body->getTransform();
+
+        body->setTransform(rp3d::Transform(rp3d::Vector3{p.x, p.y, p.z},
+                                           current.getOrientation()));
+        body->setLinearVelocity(rp3d::Vector3(0, 0, 0));
+        body->setAngularVelocity(rp3d::Vector3(0, 0, 0));
+    }
+
     bx::Vec3 getPosition() const {
         rp3d::Transform current = body->getTransform();
         auto v = current.getPosition();

@@ -1,6 +1,10 @@
 #include "Renderer.h"
 #include "AppState.h"
-#include "bgfx/bgfx.h"
+#include "imgui_impl_glfw.h"
+#include <bgfx/bgfx.h>
+#include <imgui.h>
+
+#include <imgui_impl_bgfx.hpp>
 
 Renderer::Renderer(const Camera &ref) : cameraRef(ref), app{2560, 1440} {
     bgfx::RendererType::Enum type = bgfx::getRendererType();
@@ -107,6 +111,20 @@ void Renderer::render() {
 
         bgfx::submit(0, app.program);
     }
+
+    ImGui_ImplGlfw_NewFrame();
+    ImGui::NewFrame();
+
+    ImGui::Begin("Ballistic Debug");
+
+    ImGui::Text("Hello from bgfx!");
+    ImGui::Text("Engine Stats: %.3f FPS", 1.0f / deltaTime);
+
+    ImGui::End();
+
+    ImGui::Render();
+
+    CGIMBGFX::ImGui_Implbgfx_RenderDrawData(ImGui::GetDrawData());
 
     bgfx::frame();
 }
