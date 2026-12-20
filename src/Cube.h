@@ -2,7 +2,6 @@
 
 #include "Renderable.h"
 #include "Utils.h"
-#include "bgfx/bgfx.h"
 #include "bx/math.h"
 #include "reactphysics3d/engine/PhysicsWorld.h"
 

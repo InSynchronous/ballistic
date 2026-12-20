@@ -3,6 +3,7 @@
 #include "Cube.h"
 #include "Physics.h"
 #include "Renderer.h"
+#include "Sphere.h"
 #include "Utils.h"
 #include "stb_image.h"
 #include <GLFW/glfw3.h>
@@ -27,7 +28,7 @@ int main() {
 
     std::shared_ptr<Renderable> ground = std::make_shared<Cube>(
         bx::Vec3(0, -0.5f, 0), bx::Vec3(0, 0, 0), bx::Vec3(20, 0.5f, 20));
-    std::shared_ptr<Renderable> player = std::make_shared<Cube>(
+    std::shared_ptr<Renderable> player = std::make_shared<Sphere>(
         bx::Vec3(0, 3, 0), bx::Vec3(0, 0, 0), bx::Vec3(1, 1, 1), true);
 
     renderer.addEntity(ground);
