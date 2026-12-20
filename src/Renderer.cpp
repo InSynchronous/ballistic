@@ -20,6 +20,7 @@ Renderer::Renderer(const Camera &ref) : cameraRef(ref), app{1280, 720} {
 
     u_sampler = bgfx::createUniform("s_texColor", bgfx::UniformType::Sampler);
     u_lightPos = bgfx::createUniform("u_lightPos", bgfx::UniformType::Vec4);
+    u_cameraPos = bgfx::createUniform("u_cameraPos", bgfx::UniformType::Vec4);
     u_isLight = bgfx::createUniform("u_isLight", bgfx::UniformType::Vec4);
 }
 
@@ -77,7 +78,12 @@ void Renderer::render() {
     for (auto &entity : entities) {
         auto transform = entity->asTransform();
         transform.toMatrix(model);
+
         cameraRef.asView(view);
+        float cameraPos[4] = {cameraRef.cameraPos.x, cameraRef.cameraPos.y,
+                              cameraRef.cameraPos.z, 0.0f};
+        bgfx::setUniform(u_cameraPos, cameraPos);
+
         bx::mtxProj(projection, 50.0f, aspect, 0.1f, 100.0f,
                     bgfx::getCaps()->homogeneousDepth);
 

@@ -32,7 +32,7 @@ int main() {
     std::shared_ptr<Renderable> player = std::make_shared<Sphere>(
         bx::Vec3(0, 3, 0), bx::Vec3(0, 0, 0), bx::Vec3(1, 1, 1), true);
     std::shared_ptr<Renderable> light = std::make_shared<Cube>(
-        bx::Vec3(0, 5, 0), bx::Vec3(0, 0, 0), bx::Vec3(1, 1, 1), true, true);
+        bx::Vec3(3, 3, 0), bx::Vec3(0, 0, 0), bx::Vec3(1, 1, 1), true, true);
 
     renderer.addEntity(ground);
     renderer.addEntity(player);

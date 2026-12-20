@@ -21,6 +21,7 @@ class Renderer {
 
     bgfx::UniformHandle u_sampler;
     bgfx::UniformHandle u_lightPos;
+    bgfx::UniformHandle u_cameraPos;
     bgfx::UniformHandle u_isLight;
 
   public:

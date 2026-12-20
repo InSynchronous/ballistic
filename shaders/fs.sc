@@ -4,6 +4,7 @@ $input v_texcoord0, v_normal, v_position
 
 SAMPLER2D(s_texColor, 0);
 uniform vec4 u_lightPos;
+uniform vec4 u_cameraPos;
 uniform vec4 u_isLight;
 
 void main()
@@ -12,11 +13,17 @@ void main()
 
     vec3 normal = normalize(v_normal);
     vec3 lightDir = normalize(u_lightPos.xyz - v_position);
+    vec3 viewDir = normalize(u_cameraPos.xyz - v_position);
+    vec3 reflectDir = reflect(-lightDir, v_normal);
 
-    float ambient = 0.15;
-    float diff = 2 * max(dot(normal, lightDir), 0.0);
+    float ambientStrength = 0.01;
+    float specularStrength = 0.45;
+    float diffuseStrength = 1.4;
 
-    vec4 result = (ambient + diff) * color;
+    float diff = max(dot(normal, lightDir), 0.0);
+    float spec = pow(max(dot(viewDir, reflectDir), 0.0), 32);
+
+    vec4 result = (ambientStrength + diff*diffuseStrength + spec*specularStrength) * color;
 
     if (u_isLight[0] == 1) {
         result = 6 * color;
