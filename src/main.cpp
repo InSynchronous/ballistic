@@ -1,5 +1,6 @@
 #include "App.h"
 #include "AppState.h"
+#include "Audio.h"
 #include "Cube.h"
 #include "Physics.h"
 #include "Renderer.h"
@@ -24,6 +25,8 @@ float pitch = 0.0f;
 
 int main() {
     Physics::init();
+    Audio::init();
+
     Renderer renderer(camera);
     camera.asView = asView;
 
@@ -147,6 +150,7 @@ int main() {
 
         if (player->getPosition().y < -10) {
             player->setPosition(bx::Vec3{0, 3, 0});
+            Audio::playWav("assets/test.wav");
         }
 
         renderer.moveLight(lightPos);
