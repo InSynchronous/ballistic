@@ -1,11 +1,9 @@
 #pragma once
 
 #include "App.h"
-#include "Cube.h"
+#include "Renderable.h"
 #include "Utils.h"
 #include <bgfx/bgfx.h>
-#include <memory>
-#include <vector>
 
 class Renderer {
   private:

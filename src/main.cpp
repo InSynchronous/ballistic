@@ -66,7 +66,7 @@ int main() {
     // projections
     while (!renderer.stopping()) {
         float deltaTime = renderer.getDeltaTime();
-        float acceleration = 0.5f;
+        float acceleration = 1.0f;
         float rotSpeed = 90.0f * deltaTime;
 
         if (state.keys[GLFW_KEY_UP]) {
@@ -117,8 +117,17 @@ int main() {
         }
 
         player->applyForce(bx::mul(force, 1.0f));
+        static constexpr float FIXED_DT = 1.0f / 60.0f;
 
-        Physics::update(deltaTime);
+        static float accumulator = 0.0f;
+
+        accumulator += deltaTime;
+
+        while (accumulator >= FIXED_DT) {
+            Physics::update(FIXED_DT);
+            accumulator -= FIXED_DT;
+        }
+
         playerPos = player->getPosition();
         lightPos = light->getPosition();
 

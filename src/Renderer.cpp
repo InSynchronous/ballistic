@@ -2,7 +2,7 @@
 #include "AppState.h"
 #include "bgfx/bgfx.h"
 
-Renderer::Renderer(const Camera &ref) : cameraRef(ref), app{1280, 720} {
+Renderer::Renderer(const Camera &ref) : cameraRef(ref), app{2560, 1440} {
     bgfx::RendererType::Enum type = bgfx::getRendererType();
 
     switch (type) {

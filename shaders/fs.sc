@@ -15,13 +15,14 @@ void main()
     vec3 lightDir = normalize(u_lightPos.xyz - v_position);
     vec3 viewDir = normalize(u_cameraPos.xyz - v_position);
     vec3 reflectDir = reflect(-lightDir, v_normal);
+    vec3 halfwayDir = normalize(lightDir + viewDir);
 
     float ambientStrength = 0.01;
     float specularStrength = 0.45;
     float diffuseStrength = 1.4;
 
     float diff = max(dot(normal, lightDir), 0.0);
-    float spec = pow(max(dot(viewDir, reflectDir), 0.0), 32);
+    float spec = pow(max(dot(normal, halfwayDir), 0.0), 128.0);
 
     vec4 result = (ambientStrength + diff*diffuseStrength + spec*specularStrength) * color;
 
