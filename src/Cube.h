@@ -11,35 +11,40 @@ class Cube : public Renderable {
   private:
     static inline const Vertex kVertices[] = {
         // -Z face
-        {-1.0f, 1.0f, -1.0f, 0.0f, 0.0f},
-        {1.0f, 1.0f, -1.0f, 1.0f, 0.0f},
-        {-1.0f, -1.0f, -1.0f, 0.0f, 1.0f},
-        {1.0f, -1.0f, -1.0f, 1.0f, 1.0f},
+        {-1.0f, 1.0f, -1.0f, 0.0f, 0.0f, 0.0f, 0.0f, -1.0f},
+        {1.0f, 1.0f, -1.0f, 1.0f, 0.0f, 0.0f, 0.0f, -1.0f},
+        {-1.0f, -1.0f, -1.0f, 0.0f, 1.0f, 0.0f, 0.0f, -1.0f},
+        {1.0f, -1.0f, -1.0f, 1.0f, 1.0f, 0.0f, 0.0f, -1.0f},
+
         // +Z face
-        {1.0f, 1.0f, 1.0f, 0.0f, 0.0f},
-        {-1.0f, 1.0f, 1.0f, 1.0f, 0.0f},
-        {1.0f, -1.0f, 1.0f, 0.0f, 1.0f},
-        {-1.0f, -1.0f, 1.0f, 1.0f, 1.0f},
+        {1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f},
+        {-1.0f, 1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f},
+        {1.0f, -1.0f, 1.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f},
+        {-1.0f, -1.0f, 1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 1.0f},
+
         // -X face
-        {-1.0f, 1.0f, 1.0f, 0.0f, 0.0f},
-        {-1.0f, 1.0f, -1.0f, 1.0f, 0.0f},
-        {-1.0f, -1.0f, 1.0f, 0.0f, 1.0f},
-        {-1.0f, -1.0f, -1.0f, 1.0f, 1.0f},
+        {-1.0f, 1.0f, 1.0f, 0.0f, 0.0f, -1.0f, 0.0f, 0.0f},
+        {-1.0f, 1.0f, -1.0f, 1.0f, 0.0f, -1.0f, 0.0f, 0.0f},
+        {-1.0f, -1.0f, 1.0f, 0.0f, 1.0f, -1.0f, 0.0f, 0.0f},
+        {-1.0f, -1.0f, -1.0f, 1.0f, 1.0f, -1.0f, 0.0f, 0.0f},
+
         // +X face
-        {1.0f, 1.0f, -1.0f, 0.0f, 0.0f},
-        {1.0f, 1.0f, 1.0f, 1.0f, 0.0f},
-        {1.0f, -1.0f, -1.0f, 0.0f, 1.0f},
-        {1.0f, -1.0f, 1.0f, 1.0f, 1.0f},
+        {1.0f, 1.0f, -1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f},
+        {1.0f, 1.0f, 1.0f, 1.0f, 0.0f, 1.0f, 0.0f, 0.0f},
+        {1.0f, -1.0f, -1.0f, 0.0f, 1.0f, 1.0f, 0.0f, 0.0f},
+        {1.0f, -1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 0.0f, 0.0f},
+
         // +Y face
-        {-1.0f, 1.0f, 1.0f, 0.0f, 0.0f},
-        {1.0f, 1.0f, 1.0f, 1.0f, 0.0f},
-        {-1.0f, 1.0f, -1.0f, 0.0f, 1.0f},
-        {1.0f, 1.0f, -1.0f, 1.0f, 1.0f},
+        {-1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f},
+        {1.0f, 1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 1.0f, 0.0f},
+        {-1.0f, 1.0f, -1.0f, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f},
+        {1.0f, 1.0f, -1.0f, 1.0f, 1.0f, 0.0f, 1.0f, 0.0f},
+
         // -Y face
-        {1.0f, -1.0f, 1.0f, 0.0f, 0.0f},
-        {-1.0f, -1.0f, 1.0f, 1.0f, 0.0f},
-        {1.0f, -1.0f, -1.0f, 0.0f, 1.0f},
-        {-1.0f, -1.0f, -1.0f, 1.0f, 1.0f},
+        {1.0f, -1.0f, 1.0f, 0.0f, 0.0f, 0.0f, -1.0f, 0.0f},
+        {-1.0f, -1.0f, 1.0f, 1.0f, 0.0f, 0.0f, -1.0f, 0.0f},
+        {1.0f, -1.0f, -1.0f, 0.0f, 1.0f, 0.0f, -1.0f, 0.0f},
+        {-1.0f, -1.0f, -1.0f, 1.0f, 1.0f, 0.0f, -1.0f, 0.0f},
     };
 
     static inline const uint16_t kIndices[] = {
@@ -50,8 +55,8 @@ class Cube : public Renderable {
 
   public:
     Cube(bx::Vec3 position, bx::Vec3 rotation, bx::Vec3 scale,
-         bool dynamic = false)
-        : Renderable(position, rotation, scale) {
+         bool dynamic = false, bool isLight = false)
+        : Renderable(position, rotation, scale, isLight) {
         auto *shape = Physics::getCommon().createBoxShape(
             reactphysics3d::Vector3(scale.x, scale.y, scale.z));
 

@@ -5,7 +5,6 @@
 #include "bgfx/bgfx.h"
 #include "bx/math.h"
 #include "reactphysics3d/mathematics/Transform.h"
-#include "reactphysics3d/reactphysics3d.h"
 #include <cmath>
 
 class Renderable {
@@ -18,9 +17,12 @@ class Renderable {
     rp3d::RigidBody *body;
     bx::Vec3 scale;
 
+    bool isLight = false;
+
   public:
-    Renderable(bx::Vec3 position, bx::Vec3 rotation, bx::Vec3 scale)
-        : scale(scale) {
+    Renderable(bx::Vec3 position, bx::Vec3 rotation, bx::Vec3 scale,
+               bool isLight = false)
+        : scale(scale), isLight(isLight) {
         rp3d::Transform transform(
             rp3d::Vector3(position.x, position.y, position.z),
             rp3d::Quaternion::fromEulerAngles(rotation.x, rotation.y,
@@ -33,12 +35,15 @@ class Renderable {
         layout.begin()
             .add(bgfx::Attrib::Position, 3, bgfx::AttribType::Float)
             .add(bgfx::Attrib::TexCoord0, 2, bgfx::AttribType::Float, true)
+            .add(bgfx::Attrib::Normal, 3, bgfx::AttribType::Float)
             .end();
     }
 
     const bgfx::IndexBufferHandle &getIndexBuffer() { return indexBuffer; }
     const bgfx::VertexBufferHandle &getVertexBuffer() { return vertexBuffer; }
     const bgfx::TextureHandle &getTextureHandle() { return textureHandle; }
+    const bool &getLit() { return isLight; }
+
     viewTransform asTransform() {
         const rp3d::Transform &transform = body->getTransform();
 
@@ -91,7 +96,7 @@ class Renderable {
                             rp3d::Quaternion::fromEulerAngles(r.x, r.y, r.z)));
     }
 
-    bx::Vec3 getPosition() {
+    bx::Vec3 getPosition() const {
         rp3d::Transform current = body->getTransform();
         auto v = current.getPosition();
         return bx::Vec3{v.x, v.y, v.z};

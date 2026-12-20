@@ -13,6 +13,7 @@
 #include <stdexcept>
 
 bx::Vec3 playerPos = {0, 0, 0};
+bx::Vec3 lightPos = {0, 0, 0};
 Camera camera{bx::Vec3{0, 0, 0}, bx::Vec3{0, 0, 0}, bx::Vec3{0, 0, 0}};
 void asView(float *view) { bx::mtxLookAt(view, camera.cameraPos, playerPos); };
 
@@ -30,9 +31,12 @@ int main() {
         bx::Vec3(0, -0.5f, 0), bx::Vec3(0, 0, 0), bx::Vec3(20, 0.5f, 20));
     std::shared_ptr<Renderable> player = std::make_shared<Sphere>(
         bx::Vec3(0, 3, 0), bx::Vec3(0, 0, 0), bx::Vec3(1, 1, 1), true);
+    std::shared_ptr<Renderable> light = std::make_shared<Cube>(
+        bx::Vec3(0, 5, 0), bx::Vec3(0, 0, 0), bx::Vec3(1, 1, 1), true, true);
 
     renderer.addEntity(ground);
     renderer.addEntity(player);
+    renderer.addEntity(light);
 
     int w, h, channels;
 
@@ -43,7 +47,10 @@ int main() {
     }
 
     ground->loadTexture(img, w, h);
+    light->loadTexture(img, w, h);
     ground->uploadMesh();
+    light->uploadMesh();
+
     stbi_image_free(img);
 
     img = stbi_load("assets/magenta.png", &w, &h, &channels, 4);
@@ -113,6 +120,7 @@ int main() {
 
         Physics::update(deltaTime);
         playerPos = player->getPosition();
+        lightPos = light->getPosition();
 
         float orbitDistance = bx::length(cameraOffset);
 
@@ -129,6 +137,7 @@ int main() {
             player->setRotation(bx::Vec3(0.0f, playerRotationY, 0.0f));
         }
 
+        renderer.moveLight(lightPos);
         renderer.render();
     }
     return 0;

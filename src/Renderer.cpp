@@ -1,5 +1,6 @@
 #include "Renderer.h"
 #include "AppState.h"
+#include "bgfx/bgfx.h"
 
 Renderer::Renderer(const Camera &ref) : cameraRef(ref), app{1280, 720} {
     bgfx::RendererType::Enum type = bgfx::getRendererType();
@@ -16,10 +17,19 @@ Renderer::Renderer(const Camera &ref) : cameraRef(ref), app{1280, 720} {
     default:
         throw std::runtime_error("Unsupported graphics type");
     }
+
+    u_sampler = bgfx::createUniform("s_texColor", bgfx::UniformType::Sampler);
+    u_lightPos = bgfx::createUniform("u_lightPos", bgfx::UniformType::Vec4);
+    u_isLight = bgfx::createUniform("u_isLight", bgfx::UniformType::Vec4);
 }
 
 void Renderer::addEntity(std::shared_ptr<Renderable> entity) {
     entities.push_back(entity);
+}
+
+void Renderer::moveLight(bx::Vec3 p) {
+    float lightPos[4] = {p.x, p.y, p.z, 0.0f};
+    bgfx::setUniform(u_lightPos, lightPos);
 }
 
 void Renderer::key_callback(GLFWwindow *window, int key, int scancode,
@@ -40,9 +50,6 @@ void Renderer::render() {
     float projection[16];
     const float aspect =
         static_cast<float>(app.width) / static_cast<float>(app.height);
-
-    bgfx::UniformHandle sampler =
-        bgfx::createUniform("s_texColor", bgfx::UniformType::Sampler);
 
     app.setCallback(this->key_callback);
 
@@ -73,6 +80,7 @@ void Renderer::render() {
         cameraRef.asView(view);
         bx::mtxProj(projection, 50.0f, aspect, 0.1f, 100.0f,
                     bgfx::getCaps()->homogeneousDepth);
+
         bgfx::setViewRect(0, 0, 0, static_cast<uint16_t>(app.width),
                           static_cast<uint16_t>(app.height));
         bgfx::setViewTransform(0, view, projection);
@@ -84,7 +92,12 @@ void Renderer::render() {
         bgfx::setVertexBuffer(0, entity->getVertexBuffer());
         bgfx::setIndexBuffer(entity->getIndexBuffer());
 
-        bgfx::setTexture(0, sampler, entity->getTextureHandle());
+        bgfx::setTexture(0, u_sampler, entity->getTextureHandle());
+
+        float isLight[4] = {0, 0, 0, 0};
+        if (entity->getLit())
+            isLight[0] = 1;
+        bgfx::setUniform(u_isLight, isLight);
 
         bgfx::submit(0, app.program);
     }

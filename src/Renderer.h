@@ -19,10 +19,17 @@ class Renderer {
     double lastTime = glfwGetTime();
     double deltaTime = 0.0f;
 
+    bgfx::UniformHandle u_sampler;
+    bgfx::UniformHandle u_lightPos;
+    bgfx::UniformHandle u_isLight;
+
   public:
     Renderer(const Camera &ref);
     void addEntity(std::shared_ptr<Renderable>);
+    void moveLight(bx::Vec3 p);
+
     void render();
+
     bool stopping() const;
     double getDeltaTime() const;
 };
