@@ -1,6 +1,7 @@
 #pragma once
 
 #include "bx/math.h"
+#include "reactphysics3d/mathematics/Quaternion.h"
 
 // stupid ahh fix
 // clang-format off
@@ -13,6 +14,18 @@ struct Vertex {
     float u, v;
     float nx, ny, nz;
 };
+
+// Column-major SRT matrix in the layout ImGuizmo expects (basis axes in the
+// columns, translation in [12..14]). Built straight from the orientation
+// quaternion: routing rotation through Euler angles loses/flips it (the gizmo
+// decompose order doesn't match ours), which made the gizmo fight the body.
+void gizmoMatrixFromTransform(const reactphysics3d::Quaternion &rotation,
+                              const bx::Vec3 &position, const bx::Vec3 &scale,
+                              float *model);
+
+// Inverse of gizmoMatrixFromTransform(): strips scale from the basis columns
+// and converts the rotation back to a quaternion (sign may flip, same rotation).
+reactphysics3d::Quaternion quaternionFromGizmoMatrix(const float *model);
 
 struct Camera {
     bx::Vec3 cameraPos;

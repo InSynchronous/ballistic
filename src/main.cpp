@@ -52,7 +52,9 @@ int main() {
         static bool wasUsingGizmo = false;
         static rp3d::BodyType originalType = rp3d::BodyType::DYNAMIC;
 
-        auto result = rendererPtr->placeGizmo(light);
+        // placeGizmo syncs gizmoModel -> body itself while dragging; it must
+        // not be reseeded from the body mid-drag or rotation fights back.
+        rendererPtr->placeGizmo(light);
 
         bool usingGizmo = ImGuizmo::IsUsing();
         auto *body = light->getBody();
@@ -60,14 +62,10 @@ int main() {
         if (usingGizmo && !wasUsingGizmo) {
             originalType = body->getType();
 
+            // reset
             body->setType(rp3d::BodyType::KINEMATIC);
             body->setLinearVelocity(rp3d::Vector3(0, 0, 0));
             body->setAngularVelocity(rp3d::Vector3(0, 0, 0));
-        }
-
-        if (usingGizmo) {
-            light->setPosition(result.position);
-            light->setRotation(result.rotation);
         }
 
         if (!usingGizmo && wasUsingGizmo) {

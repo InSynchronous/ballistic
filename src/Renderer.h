@@ -20,6 +20,9 @@ class Renderer {
     float model[16];
     float view[16];
     float projection[16];
+    // persistent gizmo matrix: seeded from the body only while idle, then
+    // owned by ImGuizmo for the whole drag (see placeGizmo)
+    float gizmoModel[16];
 
     float sx = 0;
     float sy = 20;
@@ -43,8 +46,7 @@ class Renderer {
     bgfx::TextureHandle shadowTex;
     bgfx::FrameBufferHandle shadowMap;
 
-    viewTransform drawGizmo(const float *view, const float *projection,
-                            float *model);
+    bool drawGizmo(const float *view, const float *projection, float *model);
 
     void (*uiCallback)();
 
@@ -54,7 +56,10 @@ class Renderer {
     void moveLight(bx::Vec3 p);
 
     void setUICallback(void (*uiCallback)()) { this->uiCallback = uiCallback; };
-    viewTransform placeGizmo(std::shared_ptr<Renderable> obj);
+    // Seeds gizmoModel from obj while the gizmo is idle, runs Manipulate on
+    // it, and writes it back to obj when ImGuizmo modified it. While dragging
+    // the matrix is never rebuilt from the physics body.
+    void placeGizmo(std::shared_ptr<Renderable> obj);
 
     void render();
 

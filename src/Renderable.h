@@ -77,6 +77,26 @@ class Renderable {
                              bx::Vec3{roll, pitch, yaw}, scale);
     }
 
+    // ImGuizmo-layout matrix straight from the physics body. No Euler
+    // round-trip: quaternion <-> Euler -> bx matrix -> ImGuizmo decompose ->
+    // Euler -> quaternion transposed the rotation every frame, so the gizmo
+    // and the body kept snapping at each other while rotating.
+    void asGizmoMatrix(float *model) const {
+        const rp3d::Transform &transform = body->getTransform();
+        const rp3d::Vector3 &position = transform.getPosition();
+        gizmoMatrixFromTransform(transform.getOrientation(),
+                                 bx::Vec3{position.x, position.y, position.z},
+                                 scale, model);
+    }
+
+    void setFromGizmoMatrix(const float *model) {
+        body->setTransform(rp3d::Transform(
+            rp3d::Vector3(model[12], model[13], model[14]),
+            quaternionFromGizmoMatrix(model)));
+        body->setLinearVelocity(rp3d::Vector3(0, 0, 0));
+        body->setAngularVelocity(rp3d::Vector3(0, 0, 0));
+    }
+
     void translate(bx::Vec3 t) {
         body->setIsSleeping(false);
 

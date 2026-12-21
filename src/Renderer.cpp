@@ -69,8 +69,8 @@ void Renderer::key_callback(GLFWwindow *window, int key, int scancode,
 
 bool Renderer::stopping() const { return app.appShouldClose(); }
 double Renderer::getDeltaTime() const { return deltaTime; }
-viewTransform Renderer::drawGizmo(const float *view, const float *projection,
-                                  float *model) {
+bool Renderer::drawGizmo(const float *view, const float *projection,
+                         float *model) {
     static ImGuizmo::OPERATION operation = ImGuizmo::TRANSLATE;
     static ImGuizmo::MODE mode = ImGuizmo::WORLD;
 
@@ -108,16 +108,21 @@ viewTransform Renderer::drawGizmo(const float *view, const float *projection,
     ImGuizmo::SetOrthographic(false);
     ImGuizmo::SetRect(0.0f, 0.0f, app.width, app.height);
 
-    bool out = ImGuizmo::Manipulate(view, projection, operation, mode, model);
-
-    return viewTransform::fromMatrix(model);
+    return ImGuizmo::Manipulate(view, projection, operation, mode, model);
 }
 
-viewTransform Renderer::placeGizmo(std::shared_ptr<Renderable> obj) {
-    // save obj to model
-    obj->asTransform().toMatrix(model);
+void Renderer::placeGizmo(std::shared_ptr<Renderable> obj) {
+    // Rebuild the gizmo matrix from the physics body only while idle.
+    // While dragging, ImGuizmo applies each frame's delta to gizmoModel
+    // itself; reseeding it from the body mid-drag fed the body's (lossy,
+    // transposed) Euler round-trip back into the drag -> backlash.
+    if (!ImGuizmo::IsUsing()) {
+        obj->asGizmoMatrix(gizmoModel);
+    }
 
-    return this->drawGizmo(view, projection, model);
+    if (this->drawGizmo(view, projection, gizmoModel)) {
+        obj->setFromGizmoMatrix(gizmoModel);
+    }
 }
 
 void Renderer::render() {
