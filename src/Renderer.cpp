@@ -11,30 +11,41 @@ Renderer::Renderer(const Camera &ref) : cameraRef(ref), app{2560, 1440} {
 
     switch (type) {
     case bgfx::RendererType::OpenGL:
-        app.loadProgram("build/shaders/glsl/vs.sc.bin",
-                        "build/shaders/glsl/fs.sc.bin");
+        app.loadSceneProgram("build/shaders/glsl/vs_scene.sc.bin",
+                             "build/shaders/glsl/fs_scene.sc.bin");
+        app.loadShadowProgram("build/shaders/glsl/vs_shadow.sc.bin",
+                              "build/shaders/glsl/fs_shadow.sc.bin");
         break;
     case bgfx::RendererType::Vulkan:
-        app.loadProgram("build/shaders/spirv/vs.sc.bin",
-                        "build/shaders/spirv/fs.sc.bin");
+        app.loadSceneProgram("build/shaders/spirv/vs_scene.sc.bin",
+                             "build/shaders/spirv/fs_scene.sc.bin");
+        app.loadShadowProgram("build/shaders/spirv/vs_shadow.sc.bin",
+                              "build/shaders/spirv/fs_shadow.sc.bin");
         break;
     default:
         throw std::runtime_error("Unsupported graphics type");
     }
 
-    u_sampler = bgfx::createUniform("s_texColor", bgfx::UniformType::Sampler);
-    u_lightPos = bgfx::createUniform("u_lightPos", bgfx::UniformType::Vec4);
+    u_texColor = bgfx::createUniform("s_texColor", bgfx::UniformType::Sampler);
+    u_sunDir = bgfx::createUniform("u_sunDir", bgfx::UniformType::Vec4);
     u_cameraPos = bgfx::createUniform("u_cameraPos", bgfx::UniformType::Vec4);
-    u_isLight = bgfx::createUniform("u_isLight", bgfx::UniformType::Vec4);
+
+    uint64_t textureFlags =
+        BGFX_TEXTURE_RT | BGFX_SAMPLER_U_CLAMP | BGFX_SAMPLER_V_CLAMP;
+
+    shadowTex = bgfx::createTexture2D(1024, 1024, false, 1,
+                                      bgfx::TextureFormat::D24S8, textureFlags);
+    u_shadow = bgfx::createUniform("s_shadow", bgfx::UniformType::Sampler);
+    u_lightViewProj =
+        bgfx::createUniform("u_lightViewProj", bgfx::UniformType::Mat4);
+
+    u_shadowParams =
+        bgfx::createUniform("u_shadowParams", bgfx::UniformType::Vec4);
+    shadowMap = bgfx::createFrameBuffer(1, &shadowTex, true);
 }
 
 void Renderer::addEntity(std::shared_ptr<Renderable> entity) {
     entities.push_back(entity);
-}
-
-void Renderer::moveLight(bx::Vec3 p) {
-    float lightPos[4] = {p.x, p.y, p.z, 0.0f};
-    bgfx::setUniform(u_lightPos, lightPos);
 }
 
 void Renderer::key_callback(GLFWwindow *window, int key, int scancode,
@@ -78,22 +89,60 @@ void Renderer::render() {
     deltaTime = float(currentTime - lastTime);
     lastTime = currentTime;
 
-    // model, view projection
+    // 1st pass (shadow mapping)
+    bgfx::setViewFrameBuffer(0, shadowMap);
+    bgfx::setViewClear(0, BGFX_CLEAR_DEPTH, 0, 1.0f, 0);
+
+    bx::mtxOrtho(projection, -10.0f, 10.0f, -10.0f, 10.0f, 0.1f, 100.0f, 0.0f,
+                 bgfx::getCaps()->homogeneousDepth);
+    bx::mtxLookAt(view, sunPosition, bx::Vec3{0, 0, 0}, bx::Vec3{0, 0, 1});
+    bgfx::setViewTransform(0, view, projection);
+
+    float lightViewProj[16];
+    bx::mtxMul(lightViewProj, view, projection);
+
+    bgfx::setUniform(u_lightViewProj, lightViewProj);
+
+    const bgfx::Caps *caps = bgfx::getCaps();
+    float shadowParams[4] = {caps->homogeneousDepth ? 1.0f : 0.0f,
+                             caps->originBottomLeft ? 1.0f : 0.0f, 0, 0};
+
+    bgfx::setUniform(u_shadowParams, shadowParams);
+
+    bgfx::setViewRect(0, 0, 0, 1024, 1024);
+
     for (auto &entity : entities) {
         auto transform = entity->asTransform();
         transform.toMatrix(model);
+        bgfx::setTransform(model);
+        bgfx::setVertexBuffer(0, entity->getVertexBuffer());
+        bgfx::setIndexBuffer(entity->getIndexBuffer());
 
-        cameraRef.asView(view);
-        float cameraPos[4] = {cameraRef.cameraPos.x, cameraRef.cameraPos.y,
-                              cameraRef.cameraPos.z, 0.0f};
-        bgfx::setUniform(u_cameraPos, cameraPos);
+        bgfx::setState(BGFX_STATE_WRITE_Z | BGFX_STATE_DEPTH_TEST_LESS);
 
-        bx::mtxProj(projection, 50.0f, aspect, 0.1f, 100.0f,
-                    bgfx::getCaps()->homogeneousDepth);
+        bgfx::submit(0, app.shadow_program);
+    }
 
-        bgfx::setViewRect(0, 0, 0, static_cast<uint16_t>(app.width),
-                          static_cast<uint16_t>(app.height));
-        bgfx::setViewTransform(0, view, projection);
+    // 2nd pass
+    bgfx::setViewFrameBuffer(2, BGFX_INVALID_HANDLE);
+    bgfx::setViewClear(2, BGFX_CLEAR_COLOR | BGFX_CLEAR_DEPTH, 0x20232aff, 1.0f,
+                       0);
+    cameraRef.asView(view);
+    float cameraPos[4] = {cameraRef.cameraPos.x, cameraRef.cameraPos.y,
+                          cameraRef.cameraPos.z, 0.0f};
+    bx::mtxProj(projection, 50.0f, aspect, 0.1f, 100.0f,
+                bgfx::getCaps()->homogeneousDepth);
+
+    bgfx::setViewRect(2, 0, 0, static_cast<uint16_t>(app.width),
+                      static_cast<uint16_t>(app.height));
+    bgfx::setViewTransform(2, view, projection);
+
+    bgfx::setUniform(u_lightViewProj, lightViewProj);
+    bgfx::setUniform(u_shadowParams, shadowParams);
+
+    for (auto &entity : entities) {
+        auto transform = entity->asTransform();
+        transform.toMatrix(model);
         bgfx::setTransform(model);
 
         bgfx::setState(BGFX_STATE_WRITE_RGB | BGFX_STATE_WRITE_A |
@@ -102,14 +151,14 @@ void Renderer::render() {
         bgfx::setVertexBuffer(0, entity->getVertexBuffer());
         bgfx::setIndexBuffer(entity->getIndexBuffer());
 
-        bgfx::setTexture(0, u_sampler, entity->getTextureHandle());
+        bgfx::setTexture(0, u_texColor, entity->getTextureHandle());
+        bgfx::setTexture(1, u_shadow, shadowTex);
+        bgfx::setUniform(u_cameraPos, cameraPos);
 
-        float isLight[4] = {0, 0, 0, 0};
-        if (entity->getLit())
-            isLight[0] = 1;
-        bgfx::setUniform(u_isLight, isLight);
+        float sunDir[4] = {sunPosition.x, sunPosition.y, sunPosition.z, 0.0f};
+        bgfx::setUniform(u_sunDir, sunDir);
 
-        bgfx::submit(0, app.program);
+        bgfx::submit(2, app.scene_program);
     }
 
     ImGui_ImplGlfw_NewFrame();

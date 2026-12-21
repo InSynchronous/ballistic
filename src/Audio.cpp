@@ -9,7 +9,7 @@ void Audio::init() {
     }
 }
 
-void Audio::playWav(std::string s) {
+void Audio::play(std::string s) {
     ma_engine_play_sound(&Audio::engine, s.c_str(), nullptr);
 }
 

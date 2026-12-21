@@ -17,15 +17,22 @@ class Renderer {
     double lastTime = glfwGetTime();
     double deltaTime = 0.0f;
 
-    bgfx::UniformHandle u_sampler;
-    bgfx::UniformHandle u_lightPos;
+    bx::Vec3 sunPosition = bx::Vec3(0, 20, 0);
+
+    bgfx::UniformHandle u_texColor;
+    bgfx::UniformHandle u_sunDir;
     bgfx::UniformHandle u_cameraPos;
-    bgfx::UniformHandle u_isLight;
+
+    bgfx::UniformHandle u_shadow;
+    bgfx::UniformHandle u_lightViewProj;
+    bgfx::UniformHandle u_shadowParams;
+
+    bgfx::TextureHandle shadowTex;
+    bgfx::FrameBufferHandle shadowMap;
 
   public:
     Renderer(const Camera &ref);
     void addEntity(std::shared_ptr<Renderable>);
-    void moveLight(bx::Vec3 p);
 
     void render();
 

@@ -57,24 +57,42 @@ set(SHADER_OUTPUT_DIR "${CMAKE_CURRENT_BINARY_DIR}/shaders")
 
 bgfx_compile_shaders(
     TYPE VERTEX
-    SHADERS "${CMAKE_CURRENT_SOURCE_DIR}/shaders/vs.sc"
-    VARYING_DEF "${CMAKE_CURRENT_SOURCE_DIR}/shaders/varying.def.sc"
+    SHADERS "${CMAKE_CURRENT_SOURCE_DIR}/shaders/vs_scene.sc"
+    VARYING_DEF "${CMAKE_CURRENT_SOURCE_DIR}/shaders/scene_varying.def.sc"
     INCLUDE_DIRS "${BGFX_DIR}/src"
     OUTPUT_DIR "${SHADER_OUTPUT_DIR}"
 )
 
 bgfx_compile_shaders(
     TYPE FRAGMENT
-    SHADERS "${CMAKE_CURRENT_SOURCE_DIR}/shaders/fs.sc"
-    VARYING_DEF "${CMAKE_CURRENT_SOURCE_DIR}/shaders/varying.def.sc"
+    SHADERS "${CMAKE_CURRENT_SOURCE_DIR}/shaders/fs_scene.sc"
+    VARYING_DEF "${CMAKE_CURRENT_SOURCE_DIR}/shaders/scene_varying.def.sc"
+    INCLUDE_DIRS "${BGFX_DIR}/src"
+    OUTPUT_DIR "${SHADER_OUTPUT_DIR}"
+)
+
+bgfx_compile_shaders(
+    TYPE VERTEX
+    SHADERS "${CMAKE_CURRENT_SOURCE_DIR}/shaders/vs_shadow.sc"
+    VARYING_DEF "${CMAKE_CURRENT_SOURCE_DIR}/shaders/shadow_varying.def.sc"
+    INCLUDE_DIRS "${BGFX_DIR}/src"
+    OUTPUT_DIR "${SHADER_OUTPUT_DIR}"
+)
+
+bgfx_compile_shaders(
+    TYPE FRAGMENT
+    SHADERS "${CMAKE_CURRENT_SOURCE_DIR}/shaders/fs_shadow.sc"
+    VARYING_DEF "${CMAKE_CURRENT_SOURCE_DIR}/shaders/shadow_varying.def.sc"
     INCLUDE_DIRS "${BGFX_DIR}/src"
     OUTPUT_DIR "${SHADER_OUTPUT_DIR}"
 )
 
 add_executable(Ballistic 
   ${SOURCES}
-  shaders/vs.sc
-  shaders/fs.sc
+  shaders/vs_scene.sc
+  shaders/fs_scene.sc
+  shaders/vs_shadow.sc
+  shaders/fs_shadow.sc
 )
 
 target_include_directories(Ballistic PRIVATE

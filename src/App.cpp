@@ -120,7 +120,8 @@ App::App(uint32_t width, uint32_t height) {
     }
 }
 
-void App::loadProgram(const std::string vs_src, std::string fs_src) {
+bgfx::ProgramHandle App::loadProgram(const std::string vs_src,
+                                     std::string fs_src) {
     const bgfx::ShaderHandle vertexShader = loadShader(vs_src);
     const bgfx::ShaderHandle fragmentShader = loadShader(fs_src);
 
@@ -131,7 +132,16 @@ void App::loadProgram(const std::string vs_src, std::string fs_src) {
             bgfx::destroy(fragmentShader);
         throw std::runtime_error("Shader creation failed");
     }
-    this->program = bgfx::createProgram(vertexShader, fragmentShader, true);
+
+    return bgfx::createProgram(vertexShader, fragmentShader, true);
+}
+
+void App::loadSceneProgram(const std::string vs_src, std::string fs_src) {
+    this->scene_program = this->loadProgram(vs_src, fs_src);
+}
+
+void App::loadShadowProgram(const std::string vs_src, std::string fs_src) {
+    this->shadow_program = this->loadProgram(vs_src, fs_src);
 }
 
 void App::setCallback(void (*callback)(GLFWwindow *window, int key,

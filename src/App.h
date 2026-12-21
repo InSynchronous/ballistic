@@ -53,6 +53,8 @@ class App {
     inline std::vector<char> loadFile(const std::string &path);
 
     inline bgfx::ShaderHandle loadShader(const std::string &path);
+    inline bgfx::ProgramHandle loadProgram(const std::string vs_src,
+                                           std::string fs_src);
 
   public:
     uint32_t width = 0;
@@ -60,12 +62,14 @@ class App {
     uint32_t reqWidth = 0;
     uint32_t reqHeight = 0;
 
-    bgfx::ProgramHandle program;
+    bgfx::ProgramHandle shadow_program;
+    bgfx::ProgramHandle scene_program;
     inline static bgfx::Init init;
 
-    App(uint32_t width, uint32_t height);
+    void loadShadowProgram(const std::string vs_src, std::string fs_src);
+    void loadSceneProgram(const std::string vs_src, std::string fs_src);
 
-    void loadProgram(const std::string vs_src, std::string fs_src);
+    App(uint32_t width, uint32_t height);
 
     void setCallback(void (*callback)(GLFWwindow *window, int key, int scancode,
                                       int action, int mods));
