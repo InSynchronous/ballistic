@@ -39,9 +39,16 @@ class Renderable {
             .end();
     }
 
-    const bgfx::IndexBufferHandle &getIndexBuffer() { return indexBuffer; }
-    const bgfx::VertexBufferHandle &getVertexBuffer() { return vertexBuffer; }
-    const bgfx::TextureHandle &getTextureHandle() { return textureHandle; }
+    const bgfx::IndexBufferHandle &getIndexBuffer() const {
+        return indexBuffer;
+    }
+    const bgfx::VertexBufferHandle &getVertexBuffer() const {
+        return vertexBuffer;
+    }
+    const bgfx::TextureHandle &getTextureHandle() const {
+        return textureHandle;
+    }
+    rp3d::RigidBody *&getBody() { return body; }
     const bool &getLit() { return isLight; }
 
     viewTransform asTransform() {

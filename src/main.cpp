@@ -22,7 +22,7 @@ bx::Vec3 cameraOffset = bx::Vec3(2.2f, 1.8f, -5.8f);
 
 float yaw = 0.0f;
 float pitch = 0.0f;
-float skibidy = false;
+bool onTheGround = false;
 
 int main() {
     Physics::init();
@@ -72,6 +72,17 @@ int main() {
         float acceleration = 1.0f;
         float rotSpeed = 90.0f * deltaTime;
 
+        static int jdb = 0;
+        if (Physics::getWorld().testOverlap(player->getBody(),
+                                            ground->getBody())) {
+            onTheGround = true;
+            jdb = 0;
+        } else {
+            if (jdb++ > 5) {
+                onTheGround = false;
+            }
+        }
+
         if (state.keys[GLFW_KEY_UP]) {
             pitch += rotSpeed;
         }
@@ -117,6 +128,10 @@ int main() {
 
         if (state.keys[GLFW_KEY_A]) {
             force = bx::add(force, bx::mul(right, -acceleration));
+        }
+
+        if (state.keys[GLFW_KEY_SPACE] && onTheGround) {
+            force = bx::add(force, bx::Vec3{0, 100, 0});
         }
 
         player->applyForce(bx::mul(force, 1.0f));
