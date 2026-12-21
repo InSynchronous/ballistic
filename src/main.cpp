@@ -131,7 +131,7 @@ int main() {
         }
 
         if (state.keys[GLFW_KEY_SPACE] && onTheGround) {
-            force = bx::add(force, bx::Vec3{0, 100, 0});
+            force = bx::add(force, bx::Vec3{0, 25, 0});
         }
 
         player->applyForce(bx::mul(force, 1.0f));

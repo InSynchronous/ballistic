@@ -1,5 +1,6 @@
 #include "Renderer.h"
 #include "AppState.h"
+#include "Utils.h"
 #include "imgui_impl_glfw.h"
 #include <ImGuizmo.h>
 #include <bgfx/bgfx.h>
@@ -68,8 +69,8 @@ void Renderer::key_callback(GLFWwindow *window, int key, int scancode,
 
 bool Renderer::stopping() const { return app.appShouldClose(); }
 double Renderer::getDeltaTime() const { return deltaTime; }
-void Renderer::drawGizmo(const float *view, const float *projection,
-                         float *model) {
+viewTransform Renderer::drawGizmo(const float *view, const float *projection,
+                                  float *model) {
     static ImGuizmo::OPERATION operation = ImGuizmo::TRANSLATE;
     static ImGuizmo::MODE mode = ImGuizmo::WORLD;
 
@@ -108,6 +109,8 @@ void Renderer::drawGizmo(const float *view, const float *projection,
     ImGuizmo::SetRect(0.0f, 0.0f, app.width, app.height);
 
     ImGuizmo::Manipulate(view, projection, operation, mode, model);
+
+    return viewTransform::fromMatrix(model);
 }
 
 void Renderer::render() {
@@ -252,7 +255,7 @@ void Renderer::render() {
     ImGui::End();
 
     // set something random to be the model matrix
-    entities[0]->asTransform().toMatrix(model);
+    entities[1]->asTransform().toMatrix(model);
     drawGizmo(view, projection, model);
 
     ImGui::Render();
