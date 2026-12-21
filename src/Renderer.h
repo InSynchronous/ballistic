@@ -39,6 +39,8 @@ class Renderer {
     bgfx::TextureHandle shadowTex;
     bgfx::FrameBufferHandle shadowMap;
 
+    void drawGizmo(const float *view, const float *projection, float *model);
+
   public:
     Renderer(const Camera &ref);
     void addEntity(std::shared_ptr<Renderable>);

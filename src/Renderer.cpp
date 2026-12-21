@@ -1,6 +1,7 @@
 #include "Renderer.h"
 #include "AppState.h"
 #include "imgui_impl_glfw.h"
+#include <ImGuizmo.h>
 #include <bgfx/bgfx.h>
 #include <imgui.h>
 
@@ -67,6 +68,47 @@ void Renderer::key_callback(GLFWwindow *window, int key, int scancode,
 
 bool Renderer::stopping() const { return app.appShouldClose(); }
 double Renderer::getDeltaTime() const { return deltaTime; }
+void Renderer::drawGizmo(const float *view, const float *projection,
+                         float *model) {
+    static ImGuizmo::OPERATION operation = ImGuizmo::TRANSLATE;
+    static ImGuizmo::MODE mode = ImGuizmo::WORLD;
+
+    ImGui::Begin("Gizmo");
+
+    if (ImGui::RadioButton("Translate", operation == ImGuizmo::TRANSLATE)) {
+        operation = ImGuizmo::TRANSLATE;
+    }
+
+    ImGui::SameLine();
+
+    if (ImGui::RadioButton("Rotate", operation == ImGuizmo::ROTATE)) {
+        operation = ImGuizmo::ROTATE;
+    }
+
+    ImGui::SameLine();
+
+    if (ImGui::RadioButton("Scale", operation == ImGuizmo::SCALE)) {
+        operation = ImGuizmo::SCALE;
+    }
+
+    if (ImGui::RadioButton("World", mode == ImGuizmo::WORLD)) {
+        mode = ImGuizmo::WORLD;
+    }
+
+    ImGui::SameLine();
+
+    if (ImGui::RadioButton("Local", mode == ImGuizmo::LOCAL)) {
+        mode = ImGuizmo::LOCAL;
+    }
+
+    ImGui::End();
+
+    ImGuizmo::SetDrawlist(ImGui::GetForegroundDrawList());
+    ImGuizmo::SetOrthographic(false);
+    ImGuizmo::SetRect(0.0f, 0.0f, app.width, app.height);
+
+    ImGuizmo::Manipulate(view, projection, operation, mode, model);
+}
 
 void Renderer::render() {
     float model[16];
@@ -185,6 +227,7 @@ void Renderer::render() {
 
     ImGui_ImplGlfw_NewFrame();
     ImGui::NewFrame();
+    ImGuizmo::BeginFrame();
 
     ImGui::Begin("Ballistic Debug");
 
@@ -207,6 +250,10 @@ void Renderer::render() {
     ImGui::SameLine(100);
     ImGui::SliderFloat("##SunIntensity", &sunIntensity, 0.0f, 2.0f, "%.2f");
     ImGui::End();
+
+    // set something random to be the model matrix
+    entities[0]->asTransform().toMatrix(model);
+    drawGizmo(view, projection, model);
 
     ImGui::Render();
 

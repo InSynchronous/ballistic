@@ -48,6 +48,20 @@ target_link_libraries(imgui PUBLIC
     glfw
 )
 
+# imguizmo
+add_library(ImGuizmo STATIC
+  submodules/ImGuizmo/src/ImGuizmo.cpp
+)
+
+target_include_directories(ImGuizmo PUBLIC
+  submodules/ImGuizmo/src/
+)
+
+target_link_libraries(ImGuizmo PUBLIC
+  imgui
+)
+
+# bgfx
 add_subdirectory(submodules/bgfx.cmake)
 
 set(BGFX_DIR "${CMAKE_BINARY_DIR}/_deps/bgfx-src")
@@ -112,4 +126,5 @@ target_link_libraries(Ballistic PRIVATE
     bx
     ReactPhysics3D::reactphysics3d
     imgui
+    ImGuizmo
 )
