@@ -2,10 +2,12 @@
 #include "AppState.h"
 #include "Audio.h"
 #include "Cube.h"
+#include "ImGuizmo.h"
 #include "Physics.h"
 #include "Renderer.h"
 #include "Sphere.h"
 #include "Utils.h"
+#include "imgui.h"
 #include "stb_image.h"
 #include <GLFW/glfw3.h>
 #include <bgfx/bgfx.h>
@@ -24,24 +26,66 @@ float yaw = 0.0f;
 float pitch = 0.0f;
 bool onTheGround = false;
 
+std::shared_ptr<Renderable> light;
+Renderer *rendererPtr = nullptr;
+
 int main() {
     Physics::init();
     Audio::init();
 
     Renderer renderer(camera);
-    camera.asView = asView;
+    rendererPtr = &renderer;
 
     std::shared_ptr<Renderable> ground = std::make_shared<Cube>(
         bx::Vec3(0, -0.5f, 0), bx::Vec3(0, 0, 0), bx::Vec3(20, 0.5f, 20));
+
     std::shared_ptr<Renderable> player = std::make_shared<Sphere>(
         bx::Vec3(0, 3, 0), bx::Vec3(0, 0, 0), bx::Vec3(1, 1, 1), true);
-    std::shared_ptr<Renderable> light = std::make_shared<Cube>(
-        bx::Vec3(3, 3, 0), bx::Vec3(0, 0, 0), bx::Vec3(1, 1, 1), true, true);
+
+    light = std::make_shared<Cube>(bx::Vec3(3, 3, 0), bx::Vec3(0, 0, 0),
+                                   bx::Vec3(1, 1, 1), true, true);
+
+    camera.asView = asView;
+
+    static bool wasUsingGizmo = false;
+    renderer.setUICallback([]() {
+        static bool wasUsingGizmo = false;
+        static rp3d::BodyType originalType = rp3d::BodyType::DYNAMIC;
+
+        auto result = rendererPtr->placeGizmo(light);
+
+        bool usingGizmo = ImGuizmo::IsUsing();
+        auto *body = light->getBody();
+
+        if (usingGizmo && !wasUsingGizmo) {
+            originalType = body->getType();
+
+            body->setType(rp3d::BodyType::KINEMATIC);
+            body->setLinearVelocity(rp3d::Vector3(0, 0, 0));
+            body->setAngularVelocity(rp3d::Vector3(0, 0, 0));
+        }
+
+        if (usingGizmo) {
+            light->setPosition(result.position);
+            light->setRotation(result.rotation);
+        }
+
+        if (!usingGizmo && wasUsingGizmo) {
+            body->setLinearVelocity(rp3d::Vector3(0, 0, 0));
+            body->setAngularVelocity(rp3d::Vector3(0, 0, 0));
+
+            body->setType(originalType);
+            body->setIsSleeping(false);
+        }
+
+        wasUsingGizmo = usingGizmo;
+    });
 
     renderer.addEntity(ground);
     renderer.addEntity(player);
     renderer.addEntity(light);
 
+    // Rest of main...
     int w, h, channels;
 
     stbi_uc *img = stbi_load("assets/white.png", &w, &h, &channels, 4);

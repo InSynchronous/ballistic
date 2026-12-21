@@ -108,15 +108,20 @@ viewTransform Renderer::drawGizmo(const float *view, const float *projection,
     ImGuizmo::SetOrthographic(false);
     ImGuizmo::SetRect(0.0f, 0.0f, app.width, app.height);
 
-    ImGuizmo::Manipulate(view, projection, operation, mode, model);
+    bool out = ImGuizmo::Manipulate(view, projection, operation, mode, model);
 
     return viewTransform::fromMatrix(model);
 }
 
+viewTransform Renderer::placeGizmo(std::shared_ptr<Renderable> obj) {
+    // save obj to model
+    obj->asTransform().toMatrix(model);
+
+    return this->drawGizmo(view, projection, model);
+}
+
 void Renderer::render() {
-    float model[16];
-    float view[16];
-    float projection[16];
+
     const float aspect =
         static_cast<float>(app.width) / static_cast<float>(app.height);
 
@@ -254,10 +259,8 @@ void Renderer::render() {
     ImGui::SliderFloat("##SunIntensity", &sunIntensity, 0.0f, 2.0f, "%.2f");
     ImGui::End();
 
-    // set something random to be the model matrix
-    entities[1]->asTransform().toMatrix(model);
-    drawGizmo(view, projection, model);
-
+    // let the loosers render ui
+    this->uiCallback();
     ImGui::Render();
 
     CGIMBGFX::ImGui_Implbgfx_RenderDrawData(ImGui::GetDrawData());

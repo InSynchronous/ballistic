@@ -17,6 +17,10 @@ class Renderer {
     double lastTime = glfwGetTime();
     double deltaTime = 0.0f;
 
+    float model[16];
+    float view[16];
+    float projection[16];
+
     float sx = 0;
     float sy = 20;
     float sz = 0;
@@ -42,10 +46,15 @@ class Renderer {
     viewTransform drawGizmo(const float *view, const float *projection,
                             float *model);
 
+    void (*uiCallback)();
+
   public:
     Renderer(const Camera &ref);
     void addEntity(std::shared_ptr<Renderable>);
     void moveLight(bx::Vec3 p);
+
+    void setUICallback(void (*uiCallback)()) { this->uiCallback = uiCallback; };
+    viewTransform placeGizmo(std::shared_ptr<Renderable> obj);
 
     void render();
 
