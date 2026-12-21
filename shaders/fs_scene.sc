@@ -7,7 +7,9 @@ SAMPLER2D(s_texColor, 0);
 SAMPLER2D(s_shadow, 1);
 
 uniform vec4 u_sunDir;
+uniform vec4 u_lightPos;
 uniform vec4 u_cameraPos;
+uniform vec4 u_isLight;
 
 uniform mat4 u_lightViewProj;
 uniform vec4 u_shadowParams;
@@ -22,11 +24,11 @@ void main()
     vec3 halfwayDir = normalize(lightDir + viewDir);
 
     float ambientStrength = 0.01;
-    float specularStrength = 0.45;
-    float diffuseStrength = 1.4;
+    float specularStrength = 0.6;
+    float diffuseStrength = 0.8;
 
     float diff = max(dot(normal, lightDir), 0.0);
-    float spec = pow(max(dot(normal, halfwayDir), 0.0), 128.0);
+    float spec = pow(max(dot(normal, halfwayDir), 0.0), 64.0);
 
     vec4 lightClip = mul(u_lightViewProj, vec4(v_position, 1.0));
 
@@ -66,11 +68,28 @@ void main()
     shadow /= 25.0;
 }
 
-    float lighting = ambientStrength +
-                     (1.0 - shadow) *
-                     (diff * diffuseStrength +
-                      spec * specularStrength);
+    float diffuseLighting = ambientStrength +
+                            (1.0 - shadow) * diff * diffuseStrength;
 
-    gl_FragColor = lighting * color;
+    vec3 pointLightDir = normalize(u_lightPos.xyz - v_position);
+    vec3 pointHalfwayDir = normalize(pointLightDir + viewDir);
+    float pointDiff = max(dot(normal, pointLightDir), 0.0);
+    float pointSpec = pow(max(dot(normal, pointHalfwayDir), 0.0), 64.0);
+
+    diffuseLighting += pointDiff * diffuseStrength;
+
+    float specularLighting =
+        (1.0 - shadow) * spec * specularStrength +
+        pointSpec * specularStrength;
+
+    vec4 result = vec4(diffuseLighting * color.rgb + specularLighting,
+                       color.a);
+
+    if (u_isLight[0] == 1.0)
+    {
+        result = 6.0 * color;
+    }
+
+    gl_FragColor = result;
 }
 

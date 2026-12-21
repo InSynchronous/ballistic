@@ -17,9 +17,12 @@ class Renderable {
     rp3d::RigidBody *body;
     bx::Vec3 scale;
 
+    bool isLight = false;
+
   public:
-    Renderable(bx::Vec3 position, bx::Vec3 rotation, bx::Vec3 scale)
-        : scale(scale) {
+    Renderable(bx::Vec3 position, bx::Vec3 rotation, bx::Vec3 scale,
+               bool isLight = false)
+        : scale(scale), isLight(isLight) {
         rp3d::Transform transform(
             rp3d::Vector3(position.x, position.y, position.z),
             rp3d::Quaternion::fromEulerAngles(rotation.x, rotation.y,
@@ -39,6 +42,7 @@ class Renderable {
     const bgfx::IndexBufferHandle &getIndexBuffer() { return indexBuffer; }
     const bgfx::VertexBufferHandle &getVertexBuffer() { return vertexBuffer; }
     const bgfx::TextureHandle &getTextureHandle() { return textureHandle; }
+    const bool &getLit() { return isLight; }
 
     viewTransform asTransform() {
         const rp3d::Transform &transform = body->getTransform();

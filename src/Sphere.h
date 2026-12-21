@@ -1270,8 +1270,8 @@ class Sphere : public Renderable {
 
   public:
     Sphere(bx::Vec3 position, bx::Vec3 rotation, bx::Vec3 scale,
-           bool dynamic = false)
-        : Renderable(position, rotation, scale) {
+           bool dynamic = false, bool isLight = false)
+        : Renderable(position, rotation, scale, isLight) {
         auto *shape = Physics::getCommon().createSphereShape(scale.z); // radius
 
         body->addCollider(shape, rp3d::Transform::identity());

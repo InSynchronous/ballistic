@@ -28,7 +28,9 @@ Renderer::Renderer(const Camera &ref) : cameraRef(ref), app{2560, 1440} {
 
     u_texColor = bgfx::createUniform("s_texColor", bgfx::UniformType::Sampler);
     u_sunDir = bgfx::createUniform("u_sunDir", bgfx::UniformType::Vec4);
+    u_lightPos = bgfx::createUniform("u_lightPos", bgfx::UniformType::Vec4);
     u_cameraPos = bgfx::createUniform("u_cameraPos", bgfx::UniformType::Vec4);
+    u_isLight = bgfx::createUniform("u_isLight", bgfx::UniformType::Vec4);
 
     uint64_t textureFlags =
         BGFX_TEXTURE_RT | BGFX_SAMPLER_U_CLAMP | BGFX_SAMPLER_V_CLAMP;
@@ -47,6 +49,8 @@ Renderer::Renderer(const Camera &ref) : cameraRef(ref), app{2560, 1440} {
 void Renderer::addEntity(std::shared_ptr<Renderable> entity) {
     entities.push_back(entity);
 }
+
+void Renderer::moveLight(bx::Vec3 p) { lightPosition = p; }
 
 void Renderer::key_callback(GLFWwindow *window, int key, int scancode,
                             int action, int mods) {
@@ -157,6 +161,15 @@ void Renderer::render() {
 
         float sunDir[4] = {sunPosition.x, sunPosition.y, sunPosition.z, 0.0f};
         bgfx::setUniform(u_sunDir, sunDir);
+
+        float lightPos[4] = {lightPosition.x, lightPosition.y,
+                             lightPosition.z, 0.0f};
+        bgfx::setUniform(u_lightPos, lightPos);
+
+        float isLight[4] = {0, 0, 0, 0};
+        if (entity->getLit())
+            isLight[0] = 1;
+        bgfx::setUniform(u_isLight, isLight);
 
         bgfx::submit(2, app.scene_program);
     }
