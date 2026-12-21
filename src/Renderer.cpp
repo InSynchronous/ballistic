@@ -44,6 +44,9 @@ Renderer::Renderer(const Camera &ref) : cameraRef(ref), app{2560, 1440} {
     u_shadowParams =
         bgfx::createUniform("u_shadowParams", bgfx::UniformType::Vec4);
     shadowMap = bgfx::createFrameBuffer(1, &shadowTex, true);
+
+    u_sunIntensity =
+        bgfx::createUniform("u_sunIntensity", bgfx::UniformType::Vec4);
 }
 
 void Renderer::addEntity(std::shared_ptr<Renderable> entity) {
@@ -54,6 +57,7 @@ void Renderer::moveLight(bx::Vec3 p) { lightPosition = p; }
 
 void Renderer::key_callback(GLFWwindow *window, int key, int scancode,
                             int action, int mods) {
+    ImGui_ImplGlfw_KeyCallback(window, key, scancode, action, mods);
     if (action == GLFW_PRESS) {
         state.keys[key] = true;
     } else if (action == GLFW_RELEASE) {
@@ -92,6 +96,8 @@ void Renderer::render() {
     double currentTime = glfwGetTime();
     deltaTime = float(currentTime - lastTime);
     lastTime = currentTime;
+
+    bx::Vec3 sunPosition = bx::Vec3(sx, sy, sz);
 
     // 1st pass (shadow mapping)
     bgfx::setViewFrameBuffer(0, shadowMap);
@@ -144,6 +150,9 @@ void Renderer::render() {
     bgfx::setUniform(u_lightViewProj, lightViewProj);
     bgfx::setUniform(u_shadowParams, shadowParams);
 
+    float s4[4] = {sunIntensity, 0.0f, 0.0f, 0.0f};
+    bgfx::setUniform(u_sunIntensity, s4);
+
     for (auto &entity : entities) {
         auto transform = entity->asTransform();
         transform.toMatrix(model);
@@ -162,8 +171,8 @@ void Renderer::render() {
         float sunDir[4] = {sunPosition.x, sunPosition.y, sunPosition.z, 0.0f};
         bgfx::setUniform(u_sunDir, sunDir);
 
-        float lightPos[4] = {lightPosition.x, lightPosition.y,
-                             lightPosition.z, 0.0f};
+        float lightPos[4] = {lightPosition.x, lightPosition.y, lightPosition.z,
+                             0.0f};
         bgfx::setUniform(u_lightPos, lightPos);
 
         float isLight[4] = {0, 0, 0, 0};
@@ -182,6 +191,21 @@ void Renderer::render() {
     ImGui::Text("Hello from bgfx!");
     ImGui::Text("Engine Stats: %.3f FPS", 1.0f / deltaTime);
 
+    ImGui::Text("X");
+    ImGui::SameLine(100);
+    ImGui::InputFloat("##X", &sx);
+
+    ImGui::Text("Y");
+    ImGui::SameLine(100);
+    ImGui::InputFloat("##Y", &sy);
+
+    ImGui::Text("Z");
+    ImGui::SameLine(100);
+    ImGui::InputFloat("##Z", &sz);
+
+    ImGui::Text("Sun Intensity");
+    ImGui::SameLine(100);
+    ImGui::SliderFloat("##SunIntensity", &sunIntensity, 0.0f, 2.0f, "%.2f");
     ImGui::End();
 
     ImGui::Render();

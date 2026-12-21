@@ -17,7 +17,10 @@ class Renderer {
     double lastTime = glfwGetTime();
     double deltaTime = 0.0f;
 
-    bx::Vec3 sunPosition = bx::Vec3(0, 20, 0);
+    float sx = 0;
+    float sy = 20;
+    float sz = 0;
+    bx::Vec3 sunPosition = bx::Vec3(sx, sy, sz);
     bx::Vec3 lightPosition = bx::Vec3(0, 0, 0);
 
     bgfx::UniformHandle u_texColor;
@@ -29,6 +32,9 @@ class Renderer {
     bgfx::UniformHandle u_shadow;
     bgfx::UniformHandle u_lightViewProj;
     bgfx::UniformHandle u_shadowParams;
+
+    float sunIntensity = 0.25;
+    bgfx::UniformHandle u_sunIntensity;
 
     bgfx::TextureHandle shadowTex;
     bgfx::FrameBufferHandle shadowMap;

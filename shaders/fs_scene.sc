@@ -1,4 +1,3 @@
-
 $input v_texcoord0, v_normal, v_position
 
 #include <bgfx_shader.sh>
@@ -7,6 +6,7 @@ SAMPLER2D(s_texColor, 0);
 SAMPLER2D(s_shadow, 1);
 
 uniform vec4 u_sunDir;
+uniform vec4 u_sunIntensity;
 uniform vec4 u_lightPos;
 uniform vec4 u_cameraPos;
 uniform vec4 u_isLight;
@@ -26,6 +26,7 @@ void main()
     float ambientStrength = 0.01;
     float specularStrength = 0.6;
     float diffuseStrength = 0.8;
+    float sunIntensity = u_sunIntensity.x;
 
     float diff = max(dot(normal, lightDir), 0.0);
     float spec = pow(max(dot(normal, halfwayDir), 0.0), 64.0);
@@ -51,25 +52,26 @@ void main()
     float shadow = 0.0;
 
     if (shadowUV.x >= 0.0 && shadowUV.x <= 1.0 &&
-    shadowUV.y >= 0.0 && shadowUV.y <= 1.0 &&
-    currentDepth >= 0.0 && currentDepth <= 1.0)
-{
-    float texel = 1.0 / 2048.0; 
-
-    for (int x = -1; x <= 1; ++x)
+        shadowUV.y >= 0.0 && shadowUV.y <= 1.0 &&
+        currentDepth >= 0.0 && currentDepth <= 1.0)
     {
-        for (int y = -1; y <= 1; ++y)
+        float texel = 1.0 / 2048.0;
+
+        for (int x = -1; x <= 1; ++x)
         {
-            vec2 offset = vec2(float(x), float(y)) * texel;
-            float depth = texture2D(s_shadow, shadowUV + offset).r;
-            shadow += currentDepth - bias > depth ? 1.0 : 0.0;
+            for (int y = -1; y <= 1; ++y)
+            {
+                vec2 offset = vec2(float(x), float(y)) * texel;
+                float depth = texture2D(s_shadow, shadowUV + offset).r;
+                shadow += currentDepth - bias > depth ? 1.0 : 0.0;
+            }
         }
+        shadow /= 9.0;
     }
-    shadow /= 9.0;
-}
 
     float diffuseLighting = ambientStrength +
-                            (1.0 - shadow) * diff * diffuseStrength;
+                            (1.0 - shadow) * diff * diffuseStrength *
+                            sunIntensity;
 
     vec3 pointLightDir = normalize(u_lightPos.xyz - v_position);
     vec3 pointHalfwayDir = normalize(pointLightDir + viewDir);
@@ -79,7 +81,7 @@ void main()
     diffuseLighting += pointDiff * diffuseStrength;
 
     float specularLighting =
-        (1.0 - shadow) * spec * specularStrength +
+        (1.0 - shadow) * spec * specularStrength * sunIntensity +
         pointSpec * specularStrength;
 
     vec4 result = vec4(diffuseLighting * color.rgb + specularLighting,
@@ -92,4 +94,3 @@ void main()
 
     gl_FragColor = result;
 }
-
