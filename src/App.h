@@ -4,9 +4,6 @@
 #include <GLFW/glfw3.h>
 #include <bgfx/bgfx.h>
 #include <bx/math.h>
-#include <cstdio>
-#include <fstream>
-#include <stdexcept>
 #include <string>
 #include <vector>
 #if defined(__linux__)

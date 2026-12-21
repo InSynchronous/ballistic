@@ -56,16 +56,16 @@ void main()
 {
     float texel = 1.0 / 2048.0; 
 
-    for (int x = -2; x <= 2; ++x)
+    for (int x = -1; x <= 1; ++x)
     {
-        for (int y = -2; y <= 2; ++y)
+        for (int y = -1; y <= 1; ++y)
         {
             vec2 offset = vec2(float(x), float(y)) * texel;
             float depth = texture2D(s_shadow, shadowUV + offset).r;
             shadow += currentDepth - bias > depth ? 1.0 : 0.0;
         }
     }
-    shadow /= 25.0;
+    shadow /= 9.0;
 }
 
     float diffuseLighting = ambientStrength +

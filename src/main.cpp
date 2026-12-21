@@ -22,6 +22,7 @@ bx::Vec3 cameraOffset = bx::Vec3(2.2f, 1.8f, -5.8f);
 
 float yaw = 0.0f;
 float pitch = 0.0f;
+float skibidy = false;
 
 int main() {
     Physics::init();
