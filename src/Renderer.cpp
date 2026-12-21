@@ -33,7 +33,7 @@ Renderer::Renderer(const Camera &ref) : cameraRef(ref), app{2560, 1440} {
     uint64_t textureFlags =
         BGFX_TEXTURE_RT | BGFX_SAMPLER_U_CLAMP | BGFX_SAMPLER_V_CLAMP;
 
-    shadowTex = bgfx::createTexture2D(1024, 1024, false, 1,
+    shadowTex = bgfx::createTexture2D(4096, 4096, false, 1,
                                       bgfx::TextureFormat::D24S8, textureFlags);
     u_shadow = bgfx::createUniform("s_shadow", bgfx::UniformType::Sampler);
     u_lightViewProj =
@@ -93,7 +93,7 @@ void Renderer::render() {
     bgfx::setViewFrameBuffer(0, shadowMap);
     bgfx::setViewClear(0, BGFX_CLEAR_DEPTH, 0, 1.0f, 0);
 
-    bx::mtxOrtho(projection, -10.0f, 10.0f, -10.0f, 10.0f, 0.1f, 100.0f, 0.0f,
+    bx::mtxOrtho(projection, -25.0f, 25.0f, -25.0f, 25.0f, 0.1f, 100.0f, 0.0f,
                  bgfx::getCaps()->homogeneousDepth);
     bx::mtxLookAt(view, sunPosition, bx::Vec3{0, 0, 0}, bx::Vec3{0, 0, 1});
     bgfx::setViewTransform(0, view, projection);
@@ -109,7 +109,7 @@ void Renderer::render() {
 
     bgfx::setUniform(u_shadowParams, shadowParams);
 
-    bgfx::setViewRect(0, 0, 0, 1024, 1024);
+    bgfx::setViewRect(0, 0, 0, 4096, 4096);
 
     for (auto &entity : entities) {
         auto transform = entity->asTransform();
