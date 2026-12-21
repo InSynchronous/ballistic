@@ -49,11 +49,22 @@ void main()
     float shadow = 0.0;
 
     if (shadowUV.x >= 0.0 && shadowUV.x <= 1.0 &&
-        shadowUV.y >= 0.0 && shadowUV.y <= 1.0 &&
-        currentDepth >= 0.0 && currentDepth <= 1.0)
+    shadowUV.y >= 0.0 && shadowUV.y <= 1.0 &&
+    currentDepth >= 0.0 && currentDepth <= 1.0)
+{
+    float texel = 1.0 / 2048.0; 
+
+    for (int x = -2; x <= 2; ++x)
     {
-        shadow = currentDepth - bias > shadowDepth ? 1.0 : 0.0;
+        for (int y = -2; y <= 2; ++y)
+        {
+            vec2 offset = vec2(float(x), float(y)) * texel;
+            float depth = texture2D(s_shadow, shadowUV + offset).r;
+            shadow += currentDepth - bias > depth ? 1.0 : 0.0;
+        }
     }
+    shadow /= 25.0;
+}
 
     float lighting = ambientStrength +
                      (1.0 - shadow) *

@@ -33,7 +33,7 @@ Renderer::Renderer(const Camera &ref) : cameraRef(ref), app{2560, 1440} {
     uint64_t textureFlags =
         BGFX_TEXTURE_RT | BGFX_SAMPLER_U_CLAMP | BGFX_SAMPLER_V_CLAMP;
 
-    shadowTex = bgfx::createTexture2D(4096, 4096, false, 1,
+    shadowTex = bgfx::createTexture2D(2048, 2048, false, 1,
                                       bgfx::TextureFormat::D24S8, textureFlags);
     u_shadow = bgfx::createUniform("s_shadow", bgfx::UniformType::Sampler);
     u_lightViewProj =
@@ -109,7 +109,7 @@ void Renderer::render() {
 
     bgfx::setUniform(u_shadowParams, shadowParams);
 
-    bgfx::setViewRect(0, 0, 0, 4096, 4096);
+    bgfx::setViewRect(0, 0, 0, 2048, 2048);
 
     for (auto &entity : entities) {
         auto transform = entity->asTransform();

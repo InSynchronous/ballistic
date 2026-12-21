@@ -114,6 +114,7 @@ App::App(uint32_t width, uint32_t height) {
     CGIMBGFX::InitConfig config{};
     config.autoShaderSampler = true;
     config.enableMultiViewport = false;
+    config.startingViewId = 3;
 
     if (!CGIMBGFX::ImGui_Implbgfx_Init(config)) {
         throw std::runtime_error("Failed to initialize ImGui bgfx backend");
