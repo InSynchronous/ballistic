@@ -1,5 +1,7 @@
 # ballistic
-A generic platformer game based around rolling balls. Made using C++ with Jolt and BGFX.
+A generic platformer game based around rolling balls. Made using C++ with ReactPhysics3D and BGFX.
+
+![video](images/demo.gif)
 
 ## build
 Run the following commands into the terminal
@@ -16,4 +18,4 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j$(nproc)
 ```
 
-This may take a while given it builds all of BGFX and Jolt Physics from scratch. Be patient I guess.
+This may take a while given it builds all of BGFX and ReactPhysics3D from scratch. Be patient I guess.

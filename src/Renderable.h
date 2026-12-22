@@ -90,9 +90,9 @@ class Renderable {
     }
 
     void setFromGizmoMatrix(const float *model) {
-        body->setTransform(rp3d::Transform(
-            rp3d::Vector3(model[12], model[13], model[14]),
-            quaternionFromGizmoMatrix(model)));
+        body->setTransform(
+            rp3d::Transform(rp3d::Vector3(model[12], model[13], model[14]),
+                            quaternionFromGizmoMatrix(model)));
         body->setLinearVelocity(rp3d::Vector3(0, 0, 0));
         body->setAngularVelocity(rp3d::Vector3(0, 0, 0));
     }
