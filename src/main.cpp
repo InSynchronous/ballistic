@@ -30,6 +30,60 @@ std::shared_ptr<Renderable> ground;
 std::shared_ptr<Renderable> player;
 Renderer *rendererPtr = nullptr;
 
+int platform_index = 0;
+
+std::vector<std::shared_ptr<Renderable>> platforms;
+
+void createPlatform() {
+    bx::Vec3 placeAt = bx::add(playerPos, bx::Vec3{0, 4, 0});
+    std::shared_ptr<Renderable> plat = std::make_shared<Cube>(
+        bx::Vec3(0, 2.0f, 0), bx::Vec3(0, 0, 0), bx::Vec3(5, 0.5f, 5));
+
+    rendererPtr->addEntity(plat);
+    platforms.push_back(plat);
+}
+
+void uiCallback() {
+    // imgui
+    ImGui::Begin("Level Maker");
+    ImGui::Text("Platform: ");
+    ImGui::SameLine(100);
+    ImGui::InputInt("##i", &platform_index);
+
+    if (ImGui::Button("Create Platform")) {
+        createPlatform();
+    }
+    ImGui::End();
+
+    // gizmo
+    static bool wasUsingGizmo = false;
+    static rp3d::BodyType originalType = rp3d::BodyType::DYNAMIC;
+
+    rendererPtr->placeGizmo(platforms[platform_index]);
+
+    bool usingGizmo = ImGuizmo::IsUsing();
+    auto *body = ground->getBody();
+
+    if (usingGizmo && !wasUsingGizmo) {
+        originalType = body->getType();
+
+        // reset
+        body->setType(rp3d::BodyType::KINEMATIC);
+        body->setLinearVelocity(rp3d::Vector3(0, 0, 0));
+        body->setAngularVelocity(rp3d::Vector3(0, 0, 0));
+    }
+
+    if (!usingGizmo && wasUsingGizmo) {
+        body->setLinearVelocity(rp3d::Vector3(0, 0, 0));
+        body->setAngularVelocity(rp3d::Vector3(0, 0, 0));
+
+        body->setType(originalType);
+        body->setIsSleeping(false);
+    }
+
+    wasUsingGizmo = usingGizmo;
+}
+
 int main() {
     Physics::init();
     Audio::init();
@@ -37,8 +91,6 @@ int main() {
     Renderer renderer(camera);
     rendererPtr = &renderer;
 
-    ground = std::make_shared<Cube>(bx::Vec3(0, -0.5f, 0), bx::Vec3(0, 0, 0),
-                                    bx::Vec3(20, 0.5f, 20));
     player = std::make_shared<Sphere>(bx::Vec3(0, 3, 0), bx::Vec3(0, 0, 0),
                                       bx::Vec3(1, 1, 1), true);
     player->getBody()->setMass(100);
@@ -46,43 +98,25 @@ int main() {
     light = std::make_shared<Cube>(bx::Vec3(3, 3, 0), bx::Vec3(0, 0, 0),
                                    bx::Vec3(1, 1, 1), true, true);
 
+    ground = std::make_shared<Cube>(bx::Vec3(0, -0.5f, 0), bx::Vec3(0, 0, 0),
+                                    bx::Vec3(20, 0.5f, 20));
+
+    // note: this is a useless copy use emplace
+    platforms.push_back(ground);
+
     light->getBody()->setMass(10);
 
     camera.asView = asView;
 
     static bool wasUsingGizmo = false;
-    renderer.setUICallback([]() {
-        static bool wasUsingGizmo = false;
-        static rp3d::BodyType originalType = rp3d::BodyType::DYNAMIC;
+    renderer.setUICallback(uiCallback);
 
-        rendererPtr->placeGizmo(ground);
-
-        bool usingGizmo = ImGuizmo::IsUsing();
-        auto *body = ground->getBody();
-
-        if (usingGizmo && !wasUsingGizmo) {
-            originalType = body->getType();
-
-            // reset
-            body->setType(rp3d::BodyType::KINEMATIC);
-            body->setLinearVelocity(rp3d::Vector3(0, 0, 0));
-            body->setAngularVelocity(rp3d::Vector3(0, 0, 0));
-        }
-
-        if (!usingGizmo && wasUsingGizmo) {
-            body->setLinearVelocity(rp3d::Vector3(0, 0, 0));
-            body->setAngularVelocity(rp3d::Vector3(0, 0, 0));
-
-            body->setType(originalType);
-            body->setIsSleeping(false);
-        }
-
-        wasUsingGizmo = usingGizmo;
-    });
-
-    renderer.addEntity(ground);
     renderer.addEntity(player);
     renderer.addEntity(light);
+
+    for (auto &platform : platforms) {
+        renderer.addEntity(platform);
+    }
 
     // Rest of main...
     int w, h, channels;
@@ -95,8 +129,6 @@ int main() {
 
     ground->loadTexture(img, w, h);
     light->loadTexture(img, w, h);
-    ground->uploadMesh();
-    light->uploadMesh();
 
     stbi_image_free(img);
 
@@ -107,7 +139,6 @@ int main() {
     }
 
     player->loadTexture(img, w, h);
-    player->uploadMesh();
     stbi_image_free(img);
 
     while (!renderer.stopping()) {
@@ -167,7 +198,7 @@ int main() {
                 force = bx::add(force, bx::mul(right, -acceleration));
             }
             if (state.keys[GLFW_KEY_SPACE] && onTheGround) {
-                force = bx::add(force, bx::Vec3{0, 250 * 100, 0});
+                force = bx::add(force, bx::Vec3{0, 750 * 100, 0});
             }
 
             player->applyForce(force);
