@@ -41,8 +41,13 @@ int main() {
     std::shared_ptr<Renderable> player = std::make_shared<Sphere>(
         bx::Vec3(0, 3, 0), bx::Vec3(0, 0, 0), bx::Vec3(1, 1, 1), true);
 
+    // caseoh
+    player->getBody()->setMass(100);
+
     light = std::make_shared<Cube>(bx::Vec3(3, 3, 0), bx::Vec3(0, 0, 0),
                                    bx::Vec3(1, 1, 1), true, true);
+
+    light->getBody()->setMass(10);
 
     camera.asView = asView;
 
@@ -108,9 +113,10 @@ int main() {
 
     while (!renderer.stopping()) {
         float deltaTime = renderer.getDeltaTime();
-        float acceleration = 10.0f;
+        float acceleration = 5.0f * 100.0f; // cuz f = ma
         float rotSpeed = 90.0f * deltaTime;
 
+        // controls
         if (state.keys[GLFW_KEY_UP]) {
             pitch += rotSpeed;
         }
@@ -163,7 +169,7 @@ int main() {
                 force = bx::add(force, bx::mul(right, -acceleration));
             }
             if (state.keys[GLFW_KEY_SPACE] && onTheGround) {
-                force = bx::add(force, bx::Vec3{0, 25, 0});
+                force = bx::add(force, bx::Vec3{0, 250 * 100, 0});
             }
 
             player->applyForce(force);
