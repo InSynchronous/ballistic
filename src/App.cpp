@@ -122,6 +122,15 @@ App::App(uint32_t width, uint32_t height) {
     }
 }
 
+App::~App() {
+    ImGui_ImplGlfw_Shutdown();
+    ImGui::DestroyContext();
+    CGIMBGFX::ImGui_Implbgfx_Shutdown();
+    bgfx::shutdown();
+    glfwDestroyWindow(handle);
+    glfwTerminate();
+}
+
 bgfx::ProgramHandle App::loadProgram(const std::string vs_src,
                                      std::string fs_src) {
     const bgfx::ShaderHandle vertexShader = loadShader(vs_src);

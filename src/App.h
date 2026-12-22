@@ -67,6 +67,7 @@ class App {
     void loadSceneProgram(const std::string vs_src, std::string fs_src);
 
     App(uint32_t width, uint32_t height);
+    ~App();
 
     void setCallback(void (*callback)(GLFWwindow *window, int key, int scancode,
                                       int action, int mods));
