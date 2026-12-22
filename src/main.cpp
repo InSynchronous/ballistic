@@ -7,7 +7,6 @@
 #include "Renderer.h"
 #include "Sphere.h"
 #include "Utils.h"
-#include "imgui.h"
 #include "stb_image.h"
 #include <GLFW/glfw3.h>
 #include <bgfx/bgfx.h>
@@ -52,8 +51,6 @@ int main() {
         static bool wasUsingGizmo = false;
         static rp3d::BodyType originalType = rp3d::BodyType::DYNAMIC;
 
-        // placeGizmo syncs gizmoModel -> body itself while dragging; it must
-        // not be reseeded from the body mid-drag or rotation fights back.
         rendererPtr->placeGizmo(light);
 
         bool usingGizmo = ImGuizmo::IsUsing();

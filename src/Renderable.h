@@ -77,10 +77,6 @@ class Renderable {
                              bx::Vec3{roll, pitch, yaw}, scale);
     }
 
-    // ImGuizmo-layout matrix straight from the physics body. No Euler
-    // round-trip: quaternion <-> Euler -> bx matrix -> ImGuizmo decompose ->
-    // Euler -> quaternion transposed the rotation every frame, so the gizmo
-    // and the body kept snapping at each other while rotating.
     void asGizmoMatrix(float *model) const {
         const rp3d::Transform &transform = body->getTransform();
         const rp3d::Vector3 &position = transform.getPosition();
@@ -95,6 +91,21 @@ class Renderable {
                             quaternionFromGizmoMatrix(model)));
         body->setLinearVelocity(rp3d::Vector3(0, 0, 0));
         body->setAngularVelocity(rp3d::Vector3(0, 0, 0));
+
+        // scale
+        float sx = std::sqrt(model[0] * model[0] + model[1] * model[1] +
+                             model[2] * model[2]);
+
+        float sy = std::sqrt(model[4] * model[4] + model[5] * model[5] +
+                             model[6] * model[6]);
+
+        float sz = std::sqrt(model[8] * model[8] + model[9] * model[9] +
+                             model[10] * model[10]);
+
+        if (!bx::isEqual(scale, bx::Vec3{sx, sy, sz}, 0.0001f)) {
+            scale = bx::Vec3{sx, sy, sz};
+            setupCollider();
+        }
     }
 
     void translate(bx::Vec3 t) {
@@ -141,4 +152,7 @@ class Renderable {
 
     virtual void loadTexture(uint8_t *pixels, uint16_t w, uint16_t h) = 0;
     virtual void uploadMesh() = 0;
+
+    virtual void reuploadMesh() = 0;
+    virtual void setupCollider() = 0;
 };

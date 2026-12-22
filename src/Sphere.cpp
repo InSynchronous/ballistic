@@ -13,3 +13,28 @@ void Sphere::uploadMesh() {
     indexBuffer =
         bgfx::createIndexBuffer(bgfx::copy(kIndices, sizeof(kIndices)));
 }
+
+void Sphere::reuploadMesh() {
+    bgfx::destroy(vertexBuffer);
+    bgfx::destroy(indexBuffer);
+    vertexBuffer = bgfx::createVertexBuffer(
+        bgfx::copy(kVertices, sizeof(kVertices)), layout);
+    indexBuffer =
+        bgfx::createIndexBuffer(bgfx::copy(kIndices, sizeof(kIndices)));
+}
+
+void Sphere::setupCollider() {
+    if (body->getNbColliders() > 0) {
+        rp3d::Collider *collider = body->getCollider(0);
+        auto *sphereShape =
+            static_cast<rp3d::SphereShape *>(collider->getCollisionShape());
+        sphereShape->setRadius(scale.z);
+        body->updateMassPropertiesFromColliders();
+        return;
+    }
+
+    auto *shape = Physics::getCommon().createSphereShape(scale.z);
+    rp3d::Collider *collider =
+        body->addCollider(shape, rp3d::Transform::identity());
+    collider->getMaterial().setBounciness(0.0f);
+}

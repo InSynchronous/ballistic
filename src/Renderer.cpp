@@ -112,10 +112,6 @@ bool Renderer::drawGizmo(const float *view, const float *projection,
 }
 
 void Renderer::placeGizmo(std::shared_ptr<Renderable> obj) {
-    // Rebuild the gizmo matrix from the physics body only while idle.
-    // While dragging, ImGuizmo applies each frame's delta to gizmoModel
-    // itself; reseeding it from the body mid-drag fed the body's (lossy,
-    // transposed) Euler round-trip back into the drag -> backlash.
     if (!ImGuizmo::IsUsing()) {
         obj->asGizmoMatrix(gizmoModel);
     }

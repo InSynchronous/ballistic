@@ -57,16 +57,13 @@ class Cube : public Renderable {
     Cube(bx::Vec3 position, bx::Vec3 rotation, bx::Vec3 scale,
          bool dynamic = false, bool isLight = false)
         : Renderable(position, rotation, scale, isLight) {
-        auto *shape = Physics::getCommon().createBoxShape(
-            reactphysics3d::Vector3(scale.x, scale.y, scale.z));
-
-        body->addCollider(shape, rp3d::Transform::identity());
-        rp3d::Collider *collider = body->getCollider(0);
-        collider->getMaterial().setBounciness(0.0f);
+        setupCollider();
         body->setType(dynamic ? rp3d::BodyType::DYNAMIC
                               : rp3d::BodyType::STATIC);
     }
 
     void loadTexture(uint8_t *pixels, uint16_t w, uint16_t h) override;
     void uploadMesh() override;
+    void reuploadMesh() override;
+    void setupCollider() override;
 };
