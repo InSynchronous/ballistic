@@ -19,7 +19,7 @@ bx::Vec3 lightPos = {0, 0, 0};
 Camera camera{bx::Vec3{0, 0, 0}, bx::Vec3{0, 0, 0}, bx::Vec3{0, 0, 0}};
 void asView(float *view) { bx::mtxLookAt(view, camera.cameraPos, playerPos); };
 
-bx::Vec3 cameraOffset = bx::Vec3(2.2f, 1.8f, -5.8f);
+bx::Vec3 cameraOffset = bx::Vec3(2.2f * 5, 1.8f * 5, -5.8f * 5);
 
 float yaw = 0.0f;
 float pitch = 0.0f;
@@ -37,7 +37,7 @@ std::vector<std::shared_ptr<Renderable>> platforms;
 void createPlatform() {
     bx::Vec3 placeAt = bx::add(playerPos, bx::Vec3{0, 4, 0});
     std::shared_ptr<Renderable> plat = std::make_shared<Cube>(
-        bx::Vec3(0, 2.0f, 0), bx::Vec3(0, 0, 0), bx::Vec3(5, 0.5f, 5));
+        placeAt, bx::Vec3(0, 0, 0), bx::Vec3(5, 0.5f, 5));
 
     rendererPtr->addEntity(plat);
     platforms.push_back(plat);
@@ -182,8 +182,14 @@ int main() {
         accumulator += std::min(deltaTime, 0.25f);
 
         while (accumulator >= FIXED_DT) {
-            onTheGround = Physics::getWorld().testOverlap(player->getBody(),
-                                                          ground->getBody());
+            onTheGround = false;
+            for (auto &plat : platforms) {
+                if (Physics::getWorld().testOverlap(player->getBody(),
+                                                    plat->getBody())) {
+                    onTheGround = true;
+                }
+            }
+
             bx::Vec3 force = {0, 0, 0};
             if (state.keys[GLFW_KEY_W]) {
                 force = bx::add(force, bx::mul(forward, acceleration));
@@ -198,7 +204,7 @@ int main() {
                 force = bx::add(force, bx::mul(right, -acceleration));
             }
             if (state.keys[GLFW_KEY_SPACE] && onTheGround) {
-                force = bx::add(force, bx::Vec3{0, 750 * 100, 0});
+                force = bx::add(force, bx::Vec3{0, 300 * 100, 0});
             }
 
             player->applyForce(force);
