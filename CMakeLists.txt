@@ -114,6 +114,7 @@ target_include_directories(Ballistic PRIVATE
     submodules/imgui
     submodules/imgui_backends
     submodules/imgui_impl_bgfx
+    submodules/json
 )
 
 target_compile_definitions(Ballistic PRIVATE

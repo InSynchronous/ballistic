@@ -1,6 +1,9 @@
 #include "Utils.h"
 
 #include <cmath>
+#include <json.hpp>
+
+using json = nlohmann::json;
 
 void viewTransform::toMatrix(float *model) const {
     bx::mtxSRT(model, scale.x, scale.y, scale.z, rotation.x, rotation.y,
@@ -99,4 +102,9 @@ reactphysics3d::Quaternion quaternionFromGizmoMatrix(const float *model) {
     const float len = std::sqrt(x * x + y * y + z * z + w * w);
     const float inv = len > 0.0f ? 1.0f / len : 0.0f;
     return reactphysics3d::Quaternion(x * inv, y * inv, z * inv, w * inv);
+}
+
+json vec3ToJson(const bx::Vec3 &v) { return json::array({v.x, v.y, v.z}); }
+json quaternionToJson(const bx::Quaternion &v) {
+    return json::array({v.x, v.y, v.z, v.w});
 }

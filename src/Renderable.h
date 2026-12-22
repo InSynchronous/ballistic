@@ -153,6 +153,12 @@ class Renderable {
         return bx::Vec3{v.x, v.y, v.z};
     }
 
+    bx::Quaternion getRotation() const {
+        rp3d::Transform current = body->getTransform();
+        auto v = current.getOrientation();
+        return bx::Quaternion{v.x, v.y, v.z, v.w};
+    }
+
     virtual void loadTexture(uint8_t *pixels, uint16_t w, uint16_t h) = 0;
     virtual void uploadMesh() = 0;
 

@@ -14,16 +14,20 @@
 #include <memory>
 #include <stdexcept>
 
+#include <json.hpp>
+using json = nlohmann::json;
+
 bx::Vec3 playerPos = {0, 0, 0};
 bx::Vec3 lightPos = {0, 0, 0};
 Camera camera{bx::Vec3{0, 0, 0}, bx::Vec3{0, 0, 0}, bx::Vec3{0, 0, 0}};
 void asView(float *view) { bx::mtxLookAt(view, camera.cameraPos, playerPos); };
 
-bx::Vec3 cameraOffset = bx::Vec3(2.2f * 5, 1.8f * 5, -5.8f * 5);
+bx::Vec3 cameraOffset = bx::Vec3(2.2f * 2.5, 1.8f * 2.5, -5.8f * 2.5);
 
 float yaw = 0.0f;
 float pitch = 0.0f;
 bool onTheGround = false;
+bool saveSuccessful = false;
 
 Renderer *rendererPtr = nullptr;
 
@@ -40,6 +44,8 @@ void createPlatform() {
     platforms.push_back(plat);
 
     platform_index++;
+
+    saveSuccessful = false;
 }
 
 void uiCallback() {
@@ -52,6 +58,34 @@ void uiCallback() {
     if (ImGui::Button("Create Platform")) {
         createPlatform();
     }
+    if (ImGui::Button("Export to .json")) {
+        json output;
+        output["entities"] = json::array();
+        for (auto &plat : platforms) {
+            output["entities"].push_back({
+                {"position", vec3ToJson(plat->getPosition())},
+                {"rotation", quaternionToJson(plat->getRotation())},
+                {"scale", vec3ToJson(plat->getScale())},
+
+            });
+        }
+
+        std::ofstream file("assets/scene.json");
+
+        if (!file.is_open()) {
+            std::cerr << "Failed to open scene.json for writing\n";
+            return;
+        }
+
+        // 4 space is the goat
+        file << output.dump(4) << '\n';
+        file.close();
+        saveSuccessful = true;
+    }
+    if (saveSuccessful)
+        ImGui::TextColored(ImVec4(0.0f, 1.0f, 0.0f, 1.0f),
+                           "Scene saved to assets/scene.json!");
+
     ImGui::End();
 
     // gizmo
@@ -78,6 +112,8 @@ void uiCallback() {
 
         body->setType(originalType);
         body->setIsSleeping(false);
+
+        saveSuccessful = false;
     }
 
     wasUsingGizmo = usingGizmo;

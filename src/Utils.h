@@ -8,6 +8,10 @@
 #include <imgui.h>
 #include <ImGuizmo.h>
 // clang-format on
+//
+#include <json.hpp>
+
+using json = nlohmann::json;
 
 struct Vertex {
     float x, y, z;
@@ -24,7 +28,8 @@ void gizmoMatrixFromTransform(const reactphysics3d::Quaternion &rotation,
                               float *model);
 
 // Inverse of gizmoMatrixFromTransform(): strips scale from the basis columns
-// and converts the rotation back to a quaternion (sign may flip, same rotation).
+// and converts the rotation back to a quaternion (sign may flip, same
+// rotation).
 reactphysics3d::Quaternion quaternionFromGizmoMatrix(const float *model);
 
 struct Camera {
@@ -57,3 +62,6 @@ struct viewTransform {
             .scale = {scaling[0], scaling[1], scaling[2]}};
     }
 };
+
+json vec3ToJson(const bx::Vec3 &v);
+json quaternionToJson(const bx::Quaternion &v);

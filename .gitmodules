@@ -20,3 +20,6 @@
 [submodule "submodules/ImGuizmo"]
 	path = submodules/ImGuizmo
 	url = git@github.com:CedricGuillemet/ImGuizmo.git
+[submodule "submodules/json"]
+	path = submodules/json
+	url = git@github.com:nlohmann/json.git
