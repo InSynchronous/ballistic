@@ -49,8 +49,10 @@ class Renderable {
     const bgfx::TextureHandle &getTextureHandle() const {
         return textureHandle;
     }
+    const bool &getLit() const { return isLight; }
+    const bx::Vec3 &getScale() const { return scale; }
+
     rp3d::RigidBody *&getBody() { return body; }
-    const bool &getLit() { return isLight; }
 
     viewTransform asTransform() {
         const rp3d::Transform &transform = body->getTransform();

@@ -25,22 +25,21 @@ float yaw = 0.0f;
 float pitch = 0.0f;
 bool onTheGround = false;
 
-std::shared_ptr<Renderable> light;
-std::shared_ptr<Renderable> ground;
-std::shared_ptr<Renderable> player;
 Renderer *rendererPtr = nullptr;
 
-int platform_index = 0;
+int platform_index = 1;
 
 std::vector<std::shared_ptr<Renderable>> platforms;
 
 void createPlatform() {
     bx::Vec3 placeAt = bx::add(playerPos, bx::Vec3{0, 4, 0});
     std::shared_ptr<Renderable> plat = std::make_shared<Cube>(
-        placeAt, bx::Vec3(0, 0, 0), bx::Vec3(5, 0.5f, 5));
+        placeAt, bx::Vec3(0, 0, 0), platforms[platform_index]->getScale());
 
     rendererPtr->addEntity(plat);
     platforms.push_back(plat);
+
+    platform_index++;
 }
 
 void uiCallback() {
@@ -62,7 +61,7 @@ void uiCallback() {
     rendererPtr->placeGizmo(platforms[platform_index]);
 
     bool usingGizmo = ImGuizmo::IsUsing();
-    auto *body = ground->getBody();
+    auto *body = platforms[platform_index]->getBody();
 
     if (usingGizmo && !wasUsingGizmo) {
         originalType = body->getType();
@@ -91,18 +90,21 @@ int main() {
     Renderer renderer(camera);
     rendererPtr = &renderer;
 
-    player = std::make_shared<Sphere>(bx::Vec3(0, 3, 0), bx::Vec3(0, 0, 0),
-                                      bx::Vec3(1, 1, 1), true);
+    auto player = std::make_shared<Sphere>(bx::Vec3(0, 3, 0), bx::Vec3(0, 0, 0),
+                                           bx::Vec3(1, 1, 1), true);
     player->getBody()->setMass(100);
 
-    light = std::make_shared<Cube>(bx::Vec3(3, 3, 0), bx::Vec3(0, 0, 0),
-                                   bx::Vec3(1, 1, 1), true, true);
+    auto light = std::make_shared<Cube>(bx::Vec3(3, 3, 0), bx::Vec3(0, 0, 0),
+                                        bx::Vec3(1, 1, 1), true, true);
 
-    ground = std::make_shared<Cube>(bx::Vec3(0, -0.5f, 0), bx::Vec3(0, 0, 0),
-                                    bx::Vec3(20, 0.5f, 20));
+    auto ground = std::make_shared<Cube>(
+        bx::Vec3(0, -0.5f, 0), bx::Vec3(0, 0, 0), bx::Vec3(20, 0.5f, 20));
+    auto platform_test = std::make_shared<Cube>(
+        bx::Vec3(0, 1.0f, 0), bx::Vec3(0, 0, 0), bx::Vec3(1, 0.5f, 1));
 
     // note: this is a useless copy use emplace
     platforms.push_back(ground);
+    platforms.push_back(platform_test);
 
     light->getBody()->setMass(10);
 
@@ -204,7 +206,7 @@ int main() {
                 force = bx::add(force, bx::mul(right, -acceleration));
             }
             if (state.keys[GLFW_KEY_SPACE] && onTheGround) {
-                force = bx::add(force, bx::Vec3{0, 300 * 100, 0});
+                force = bx::add(force, bx::Vec3{0, 500 * 100, 0});
             }
 
             player->applyForce(force);
