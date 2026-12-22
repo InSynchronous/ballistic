@@ -26,6 +26,8 @@ float pitch = 0.0f;
 bool onTheGround = false;
 
 std::shared_ptr<Renderable> light;
+std::shared_ptr<Renderable> ground;
+std::shared_ptr<Renderable> player;
 Renderer *rendererPtr = nullptr;
 
 int main() {
@@ -35,13 +37,10 @@ int main() {
     Renderer renderer(camera);
     rendererPtr = &renderer;
 
-    std::shared_ptr<Renderable> ground = std::make_shared<Cube>(
-        bx::Vec3(0, -0.5f, 0), bx::Vec3(0, 0, 0), bx::Vec3(20, 0.5f, 20));
-
-    std::shared_ptr<Renderable> player = std::make_shared<Sphere>(
-        bx::Vec3(0, 3, 0), bx::Vec3(0, 0, 0), bx::Vec3(1, 1, 1), true);
-
-    // caseoh
+    ground = std::make_shared<Cube>(bx::Vec3(0, -0.5f, 0), bx::Vec3(0, 0, 0),
+                                    bx::Vec3(20, 0.5f, 20));
+    player = std::make_shared<Sphere>(bx::Vec3(0, 3, 0), bx::Vec3(0, 0, 0),
+                                      bx::Vec3(1, 1, 1), true);
     player->getBody()->setMass(100);
 
     light = std::make_shared<Cube>(bx::Vec3(3, 3, 0), bx::Vec3(0, 0, 0),
@@ -56,10 +55,10 @@ int main() {
         static bool wasUsingGizmo = false;
         static rp3d::BodyType originalType = rp3d::BodyType::DYNAMIC;
 
-        rendererPtr->placeGizmo(light);
+        rendererPtr->placeGizmo(ground);
 
         bool usingGizmo = ImGuizmo::IsUsing();
-        auto *body = light->getBody();
+        auto *body = ground->getBody();
 
         if (usingGizmo && !wasUsingGizmo) {
             originalType = body->getType();
@@ -154,7 +153,6 @@ int main() {
         while (accumulator >= FIXED_DT) {
             onTheGround = Physics::getWorld().testOverlap(player->getBody(),
                                                           ground->getBody());
-
             bx::Vec3 force = {0, 0, 0};
             if (state.keys[GLFW_KEY_W]) {
                 force = bx::add(force, bx::mul(forward, acceleration));

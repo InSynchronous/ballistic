@@ -30,6 +30,7 @@ class Renderable {
 
         body = Physics::getWorld().createRigidBody(transform);
         body->setType(rp3d::BodyType::DYNAMIC);
+        body->setIsAllowedToSleep(false);
 
         // bgfx
         layout.begin()
