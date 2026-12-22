@@ -17,17 +17,7 @@ void Physics::shutdown() {
     }
 }
 
-void Physics::update(float deltaTime) {
-    constexpr float FIXED_DT = 1.0f / 60.0f;
-
-    static float accumulator = 0.0f;
-    accumulator += deltaTime;
-
-    while (accumulator >= FIXED_DT) {
-        world->update(FIXED_DT);
-        accumulator -= FIXED_DT;
-    }
-}
+void Physics::update(float deltaTime) { world->update(deltaTime); }
 
 rp3d::PhysicsCommon &Physics::getCommon() { return common; }
 

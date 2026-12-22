@@ -1,6 +1,5 @@
 #include "Cube.h"
 #include "bgfx/bgfx.h"
-#include <iostream>
 
 void Cube::loadTexture(uint8_t *pixels, uint16_t w, uint16_t h) {
     const bgfx::Memory *memory = bgfx::copy(pixels, w * h * 4);

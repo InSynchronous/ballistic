@@ -108,19 +108,8 @@ int main() {
 
     while (!renderer.stopping()) {
         float deltaTime = renderer.getDeltaTime();
-        float acceleration = 1.0f;
+        float acceleration = 10.0f;
         float rotSpeed = 90.0f * deltaTime;
-
-        static int jdb = 0;
-        if (Physics::getWorld().testOverlap(player->getBody(),
-                                            ground->getBody())) {
-            onTheGround = true;
-            jdb = 0;
-        } else {
-            if (jdb++ > 5) {
-                onTheGround = false;
-            }
-        }
 
         if (state.keys[GLFW_KEY_UP]) {
             pitch += rotSpeed;
@@ -152,36 +141,39 @@ int main() {
 
         right = bx::normalize(bx::cross(worldUp, forward));
 
-        bx::Vec3 force = {0, 0, 0};
-        if (state.keys[GLFW_KEY_W]) {
-            force = bx::add(force, bx::mul(forward, acceleration));
-        }
-
-        if (state.keys[GLFW_KEY_S]) {
-            force = bx::add(force, bx::mul(forward, -acceleration));
-        }
-
-        if (state.keys[GLFW_KEY_D]) {
-            force = bx::add(force, bx::mul(right, acceleration));
-        }
-
-        if (state.keys[GLFW_KEY_A]) {
-            force = bx::add(force, bx::mul(right, -acceleration));
-        }
-
-        if (state.keys[GLFW_KEY_SPACE] && onTheGround) {
-            force = bx::add(force, bx::Vec3{0, 25, 0});
-        }
-
-        player->applyForce(bx::mul(force, 1.0f));
         static constexpr float FIXED_DT = 1.0f / 60.0f;
-
         static float accumulator = 0.0f;
-
-        accumulator += deltaTime;
+        accumulator += std::min(deltaTime, 0.25f);
 
         while (accumulator >= FIXED_DT) {
-            Physics::update(FIXED_DT);
+            onTheGround = Physics::getWorld().testOverlap(player->getBody(),
+                                                          ground->getBody());
+
+            bx::Vec3 force = {0, 0, 0};
+            if (state.keys[GLFW_KEY_W]) {
+                force = bx::add(force, bx::mul(forward, acceleration));
+            }
+            if (state.keys[GLFW_KEY_S]) {
+                force = bx::add(force, bx::mul(forward, -acceleration));
+            }
+            if (state.keys[GLFW_KEY_D]) {
+                force = bx::add(force, bx::mul(right, acceleration));
+            }
+            if (state.keys[GLFW_KEY_A]) {
+                force = bx::add(force, bx::mul(right, -acceleration));
+            }
+            if (state.keys[GLFW_KEY_SPACE] && onTheGround) {
+                force = bx::add(force, bx::Vec3{0, 25, 0});
+            }
+
+            player->applyForce(force);
+            Physics::getWorld().update(FIXED_DT);
+
+            if (state.keys[GLFW_KEY_W] || state.keys[GLFW_KEY_S]) {
+                float playerRotationY = bx::atan2(-forward.x, forward.z);
+                player->setRotation(bx::Vec3(0.0f, playerRotationY, 0.0f));
+            }
+
             accumulator -= FIXED_DT;
         }
 
@@ -196,12 +188,6 @@ int main() {
 
         camera.cameraPos =
             bx::add(playerPos, bx::mul(orbitOffset, orbitDistance));
-
-        if (state.keys[GLFW_KEY_W] || state.keys[GLFW_KEY_S]) {
-            float playerRotationY = bx::atan2(-forward.x, forward.z);
-
-            player->setRotation(bx::Vec3(0.0f, playerRotationY, 0.0f));
-        }
 
         if (player->getPosition().y < -10) {
             player->setPosition(bx::Vec3{0, 3, 0});
