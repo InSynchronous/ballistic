@@ -11,6 +11,7 @@
 #include <GLFW/glfw3.h>
 #include <bgfx/bgfx.h>
 #include <bx/math.h>
+#include <fstream>
 #include <memory>
 #include <stdexcept>
 
@@ -31,7 +32,7 @@ bool saveSuccessful = false;
 
 Renderer *rendererPtr = nullptr;
 
-int platform_index = 1;
+int platform_index = 0;
 
 std::vector<std::shared_ptr<Renderable>> platforms;
 
@@ -46,6 +47,28 @@ void createPlatform() {
     platform_index++;
 
     saveSuccessful = false;
+}
+
+void loadScene(std::string path) {
+    std::ifstream file(path);
+
+    if (!file.is_open())
+        throw std::runtime_error("File not found! Import aborted");
+
+    json data = json::parse(file);
+    auto entities = data["entities"];
+
+    for (auto &entity : entities) {
+        bx::Vec3 position = jsonToVec3(entity["position"]);
+        bx::Vec3 scale = jsonToVec3(entity["scale"]);
+        bx::Vec3 rotation = bx::toEuler(jsonToQuaternion(entity["rotation"]));
+
+        std::shared_ptr<Renderable> plat =
+            std::make_shared<Cube>(position, rotation, scale);
+
+        rendererPtr->addEntity(plat);
+        platforms.push_back(plat);
+    }
 }
 
 void uiCallback() {
@@ -129,18 +152,18 @@ int main() {
     auto player = std::make_shared<Sphere>(bx::Vec3(0, 3, 0), bx::Vec3(0, 0, 0),
                                            bx::Vec3(1, 1, 1), true);
     player->getBody()->setMass(100);
+    player->getBody()->setLinearDamping(1.5f);
+    player->getBody()->setAngularDamping(1.5f);
+    player->getBody()->getCollider(0)->getMaterial().setFrictionCoefficient(
+        0.8f);
+
+    for (auto &plat : platforms) {
+        plat->getBody()->getCollider(0)->getMaterial().setFrictionCoefficient(
+            0.8f);
+    }
 
     auto light = std::make_shared<Cube>(bx::Vec3(3, 3, 0), bx::Vec3(0, 0, 0),
                                         bx::Vec3(1, 1, 1), true, true);
-
-    auto ground = std::make_shared<Cube>(
-        bx::Vec3(0, -0.5f, 0), bx::Vec3(0, 0, 0), bx::Vec3(20, 0.5f, 20));
-    auto platform_test = std::make_shared<Cube>(
-        bx::Vec3(0, 1.0f, 0), bx::Vec3(0, 0, 0), bx::Vec3(1, 0.5f, 1));
-
-    // note: this is a useless copy use emplace
-    platforms.push_back(ground);
-    platforms.push_back(platform_test);
 
     light->getBody()->setMass(10);
 
@@ -151,6 +174,8 @@ int main() {
 
     renderer.addEntity(player);
     renderer.addEntity(light);
+
+    loadScene("assets/scene.json");
 
     for (auto &platform : platforms) {
         renderer.addEntity(platform);
@@ -165,7 +190,9 @@ int main() {
         throw std::runtime_error("Failed to load white.png");
     }
 
-    ground->loadTexture(img, w, h);
+    for (auto &plat : platforms)
+        plat->loadTexture(img, w, h);
+
     light->loadTexture(img, w, h);
 
     stbi_image_free(img);

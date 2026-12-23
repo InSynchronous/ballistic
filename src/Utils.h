@@ -65,3 +65,6 @@ struct viewTransform {
 
 json vec3ToJson(const bx::Vec3 &v);
 json quaternionToJson(const bx::Quaternion &v);
+
+bx::Vec3 jsonToVec3(const json &obj);
+bx::Quaternion jsonToQuaternion(const json &obj);

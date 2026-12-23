@@ -108,3 +108,11 @@ json vec3ToJson(const bx::Vec3 &v) { return json::array({v.x, v.y, v.z}); }
 json quaternionToJson(const bx::Quaternion &v) {
     return json::array({v.x, v.y, v.z, v.w});
 }
+
+bx::Vec3 jsonToVec3(const json &obj) {
+    return bx::Vec3{obj[0], obj[1], obj[2]};
+}
+
+bx::Quaternion jsonToQuaternion(const json &obj) {
+    return bx::Quaternion{obj[0], obj[1], obj[2], obj[3]};
+}
