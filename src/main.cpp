@@ -340,25 +340,24 @@ int main() {
 
                     bx::Vec3 platformDelta = bx::sub(newPosition, oldPosition);
 
-                    bool overlapping = Physics::getWorld().testOverlap(
-                        player->getBody(), body);
+                    plat->setPosition(newPosition);
 
-                    float platformTop = oldPosition.y + plat->getScale().y;
-                    float playerBottom = player->getPosition().y - 1.0f;
+                    bx::Vec3 pos = player->getPosition();
+
+                    rp3d::Ray ray(rp3d::Vector3(pos.x, pos.y, pos.z),
+                                  rp3d::Vector3(pos.x, pos.y - 1.2f, pos.z));
+
+                    GroundRaycast callback;
+                    Physics::getWorld().raycast(ray, &callback);
 
                     bool standingOnPlatform =
-                        overlapping &&
-                        std::abs(playerBottom - platformTop) < 0.2f;
+                        callback.hitGround && callback.groundBody == body;
 
                     if (standingOnPlatform) {
-                        player->setPosition(
-                            bx::add(player->getPosition(), platformDelta));
+                        player->translate(platformDelta);
                     }
-
-                    plat->setPosition(newPosition);
                 }
             }
-
             bx::Vec3 force = {0, 0, 0};
             if (state.keys[GLFW_KEY_W]) {
                 force = bx::add(force, bx::mul(forward, acceleration));

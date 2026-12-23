@@ -111,18 +111,6 @@ class Renderable {
         }
     }
 
-    void translate(bx::Vec3 t) {
-        body->setIsSleeping(false);
-
-        rp3d::Transform current = body->getTransform();
-
-        rp3d::Vector3 newPosition =
-            current.getPosition() + rp3d::Vector3(t.x, t.y, t.z);
-
-        body->setTransform(
-            rp3d::Transform(newPosition, current.getOrientation()));
-    }
-
     void applyForce(bx::Vec3 f) {
         body->applyWorldForceAtCenterOfMass(rp3d::Vector3{f.x, f.y, f.z});
     }
@@ -145,6 +133,14 @@ class Renderable {
                                            current.getOrientation()));
         body->setLinearVelocity(rp3d::Vector3(0, 0, 0));
         body->setAngularVelocity(rp3d::Vector3(0, 0, 0));
+    }
+
+    void translate(bx::Vec3 delta) {
+        body->setIsSleeping(false);
+        rp3d::Transform tf = body->getTransform();
+        tf.setPosition(tf.getPosition() +
+                       rp3d::Vector3(delta.x, delta.y, delta.z));
+        body->setTransform(tf);
     }
 
     bx::Vec3 getPosition() const {
