@@ -4,9 +4,11 @@
 #include "Cube.h"
 #include "ImGuizmo.h"
 #include "Physics.h"
+#include "Platform.h"
 #include "Renderer.h"
 #include "Sphere.h"
 #include "Utils.h"
+#include "imgui.h"
 #include "stb_image.h"
 #include <GLFW/glfw3.h>
 #include <bgfx/bgfx.h>
@@ -23,7 +25,7 @@ bx::Vec3 lightPos = {0, 0, 0};
 Camera camera{bx::Vec3{0, 0, 0}, bx::Vec3{0, 0, 0}, bx::Vec3{0, 0, 0}};
 void asView(float *view) { bx::mtxLookAt(view, camera.cameraPos, playerPos); };
 
-bx::Vec3 cameraOffset = bx::Vec3(2.2f * 2.5, 1.8f * 2.5, -5.8f * 2.5);
+bx::Vec3 cameraOffset = bx::Vec3(2.2f * 1.5, 1.8f * 1.5, -5.8f * 1.5);
 
 float yaw = 0.0f;
 float pitch = 0.0f;
@@ -32,16 +34,21 @@ bool saveSuccessful = false;
 
 Renderer *rendererPtr = nullptr;
 
-int platform_index = 0;
+const uint8_t white[] = {255, 255, 255, 255};
 
-std::vector<std::shared_ptr<Renderable>> platforms;
+int platform_index = 0;
+static int mode = 0;
+
+std::vector<std::shared_ptr<Platform>> platforms;
 
 void createPlatform() {
     bx::Vec3 placeAt = bx::add(playerPos, bx::Vec3{0, 4, 0});
-    std::shared_ptr<Renderable> plat = std::make_shared<Cube>(
+    std::shared_ptr<Platform> plat = std::make_shared<Platform>(
         placeAt, bx::Vec3(0, 0, 0), platforms[platform_index]->getScale());
 
     rendererPtr->addEntity(plat);
+    plat->loadTexture(const_cast<uint8_t *>(white), 1, 1);
+
     platforms.push_back(plat);
 
     platform_index++;
@@ -61,12 +68,14 @@ void loadScene(std::string path) {
     for (auto &entity : entities) {
         bx::Vec3 position = jsonToVec3(entity["position"]);
         bx::Vec3 scale = jsonToVec3(entity["scale"]);
-        bx::Vec3 rotation = bx::toEuler(jsonToQuaternion(entity["rotation"]));
+        bx::Vec3 rotation = jsonToVec3(entity["rotation"]);
+        PlatformType type = (PlatformType)(uint8_t)entity["type"];
 
-        std::shared_ptr<Renderable> plat =
-            std::make_shared<Cube>(position, rotation, scale);
+        std::shared_ptr<Platform> plat =
+            std::make_shared<Platform>(position, rotation, scale, type);
 
         rendererPtr->addEntity(plat);
+        plat->loadTexture(const_cast<uint8_t *>(white), 1, 1);
         platforms.push_back(plat);
     }
 }
@@ -78,19 +87,34 @@ void uiCallback() {
     ImGui::SameLine(100);
     ImGui::InputInt("##i", &platform_index);
 
+    if (ImGui::RadioButton("Static", platforms[platform_index]->type ==
+                                         PlatformType::STATIC)) {
+        platforms[platform_index]->type = PlatformType::STATIC;
+        platforms[platform_index]->setRotation(
+            platforms[platform_index]->og_rotation);
+    }
+    ImGui::SameLine();
+    if (ImGui::RadioButton("Rotating", platforms[platform_index]->type ==
+                                           PlatformType::ROTATING)) {
+        platforms[platform_index]->type = PlatformType::ROTATING;
+    }
+
     if (ImGui::Button("Create Platform")) {
         createPlatform();
     }
+
+    ImGui::End();
+
+    ImGui::Begin("Export");
     if (ImGui::Button("Export to .json")) {
         json output;
         output["entities"] = json::array();
         for (auto &plat : platforms) {
-            output["entities"].push_back({
-                {"position", vec3ToJson(plat->getPosition())},
-                {"rotation", quaternionToJson(plat->getRotation())},
-                {"scale", vec3ToJson(plat->getScale())},
-
-            });
+            output["entities"].push_back(
+                {{"position", vec3ToJson(plat->getPosition())},
+                 {"rotation", vec3ToJson(plat->og_rotation)},
+                 {"scale", vec3ToJson(plat->getScale())},
+                 {"type", (uint8_t)plat->type}});
         }
 
         std::ofstream file("assets/scene.json");
@@ -136,6 +160,8 @@ void uiCallback() {
         body->setType(originalType);
         body->setIsSleeping(false);
 
+        platforms[platform_index]->og_rotation =
+            bx::toEuler(platforms[platform_index]->getRotation());
         saveSuccessful = false;
     }
 
@@ -149,8 +175,8 @@ int main() {
     Renderer renderer(camera);
     rendererPtr = &renderer;
 
-    auto player = std::make_shared<Sphere>(bx::Vec3(0, 3, 0), bx::Vec3(0, 0, 0),
-                                           bx::Vec3(1, 1, 1), true);
+    auto player = std::make_shared<Sphere>(
+        bx::Vec3(-2.5, 3, -5), bx::Vec3(0, 0, 0), bx::Vec3(1, 1, 1), true);
     player->getBody()->setMass(100);
     player->getBody()->setLinearDamping(1.5f);
     player->getBody()->setAngularDamping(1.5f);
@@ -162,7 +188,7 @@ int main() {
             0.8f);
     }
 
-    auto light = std::make_shared<Cube>(bx::Vec3(3, 3, 0), bx::Vec3(0, 0, 0),
+    auto light = std::make_shared<Cube>(bx::Vec3(5, 5, 0), bx::Vec3(0, 0, 0),
                                         bx::Vec3(1, 1, 1), true, true);
 
     light->getBody()->setMass(10);
@@ -181,7 +207,9 @@ int main() {
         renderer.addEntity(platform);
     }
 
-    // Rest of main...
+    for (auto &plat : platforms)
+        plat->loadTexture(const_cast<uint8_t *>(white), 1, 1);
+
     int w, h, channels;
 
     stbi_uc *img = stbi_load("assets/white.png", &w, &h, &channels, 4);
@@ -189,9 +217,6 @@ int main() {
     if (!img) {
         throw std::runtime_error("Failed to load white.png");
     }
-
-    for (auto &plat : platforms)
-        plat->loadTexture(img, w, h);
 
     light->loadTexture(img, w, h);
 
@@ -253,6 +278,12 @@ int main() {
                                                     plat->getBody())) {
                     onTheGround = true;
                 }
+
+                if (plat->type == PlatformType::ROTATING) {
+                    plat->setRotation(
+                        bx::add(bx::toEuler(plat->getRotation()),
+                                bx::Vec3{0.0f, rotSpeed / 20.0f, 0.0f}));
+                }
             }
 
             bx::Vec3 force = {0, 0, 0};
@@ -296,7 +327,7 @@ int main() {
             bx::add(playerPos, bx::mul(orbitOffset, orbitDistance));
 
         if (player->getPosition().y < -10) {
-            player->setPosition(bx::Vec3{0, 3, 0});
+            player->setPosition(bx::Vec3{-2.5, 3, -5});
             Audio::play("assets/roblox-death-sound_1.mp3");
         }
 
