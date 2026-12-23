@@ -13,6 +13,7 @@
 #include <GLFW/glfw3.h>
 #include <bgfx/bgfx.h>
 #include <bx/math.h>
+#include <cmath>
 #include <fstream>
 #include <memory>
 #include <stdexcept>
@@ -90,13 +91,23 @@ void uiCallback() {
     if (ImGui::RadioButton("Static", platforms[platform_index]->type ==
                                          PlatformType::STATIC)) {
         platforms[platform_index]->type = PlatformType::STATIC;
+        platforms[platform_index]->getBody()->setType(rp3d::BodyType::STATIC);
         platforms[platform_index]->setRotation(
             platforms[platform_index]->og_rotation);
+        platforms[platform_index]->setPosition(
+            platforms[platform_index]->og_position);
     }
     ImGui::SameLine();
     if (ImGui::RadioButton("Rotating", platforms[platform_index]->type ==
                                            PlatformType::ROTATING)) {
         platforms[platform_index]->type = PlatformType::ROTATING;
+    }
+    ImGui::SameLine();
+    if (ImGui::RadioButton("Moving", platforms[platform_index]->type ==
+                                         PlatformType::MOVING)) {
+        platforms[platform_index]->type = PlatformType::STATIC;
+        platforms[platform_index]->getBody()->setType(rp3d::BodyType::STATIC);
+        platforms[platform_index]->type = PlatformType::MOVING;
     }
 
     if (ImGui::Button("Create Platform")) {
@@ -111,7 +122,7 @@ void uiCallback() {
         output["entities"] = json::array();
         for (auto &plat : platforms) {
             output["entities"].push_back(
-                {{"position", vec3ToJson(plat->getPosition())},
+                {{"position", vec3ToJson(plat->og_position)},
                  {"rotation", vec3ToJson(plat->og_rotation)},
                  {"scale", vec3ToJson(plat->getScale())},
                  {"type", (uint8_t)plat->type}});
@@ -162,6 +173,8 @@ void uiCallback() {
 
         platforms[platform_index]->og_rotation =
             bx::toEuler(platforms[platform_index]->getRotation());
+        platforms[platform_index]->og_position =
+            platforms[platform_index]->getPosition();
         saveSuccessful = false;
     }
 
@@ -250,6 +263,7 @@ int main() {
         if (state.keys[GLFW_KEY_LEFT]) {
             yaw -= rotSpeed;
         }
+
         pitch = bx::clamp(pitch, -89.0f, 89.0f);
 
         float radYaw = bx::toRad(yaw);
@@ -280,9 +294,13 @@ int main() {
                 }
 
                 if (plat->type == PlatformType::ROTATING) {
-                    plat->setRotation(
-                        bx::add(bx::toEuler(plat->getRotation()),
-                                bx::Vec3{0.0f, rotSpeed / 20.0f, 0.0f}));
+                    plat->getBody()->setType(rp3d::BodyType::KINEMATIC);
+                    plat->getBody()->setAngularVelocity(
+                        rp3d::Vector3(0.0f, 0.5f, 0.0f));
+                } else if (plat->type == PlatformType::MOVING) {
+                    plat->setPosition(bx::add(
+                        plat->og_position,
+                        bx::Vec3{std::sin((float)glfwGetTime()) * 10, 0, 0}));
                 }
             }
 

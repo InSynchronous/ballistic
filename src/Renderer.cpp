@@ -175,8 +175,7 @@ void Renderer::render() {
     bgfx::setViewRect(0, 0, 0, 2048, 2048);
 
     for (auto &entity : entities) {
-        auto transform = entity->asTransform();
-        transform.toMatrix(model);
+        entity->asGizmoMatrix(model);
         bgfx::setTransform(model);
         bgfx::setVertexBuffer(0, entity->getVertexBuffer());
         bgfx::setIndexBuffer(entity->getIndexBuffer());
@@ -207,8 +206,7 @@ void Renderer::render() {
     bgfx::setUniform(u_sunIntensity, s4);
 
     for (auto &entity : entities) {
-        auto transform = entity->asTransform();
-        transform.toMatrix(model);
+        entity->asGizmoMatrix(model);
         bgfx::setTransform(model);
 
         bgfx::setState(BGFX_STATE_WRITE_RGB | BGFX_STATE_WRITE_A |
