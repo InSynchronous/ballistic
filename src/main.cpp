@@ -105,8 +105,8 @@ void uiCallback() {
     ImGui::SameLine();
     if (ImGui::RadioButton("Moving", platforms[platform_index]->type ==
                                          PlatformType::MOVING)) {
-        platforms[platform_index]->type = PlatformType::STATIC;
-        platforms[platform_index]->getBody()->setType(rp3d::BodyType::STATIC);
+        platforms[platform_index]->getBody()->setType(
+            rp3d::BodyType::KINEMATIC);
         platforms[platform_index]->type = PlatformType::MOVING;
     }
 
@@ -180,6 +180,28 @@ void uiCallback() {
 
     wasUsingGizmo = usingGizmo;
 }
+
+class GroundRaycast : public rp3d::RaycastCallback {
+  public:
+    bool hitGround = false;
+    rp3d::Body *groundBody = nullptr;
+    rp3d::Vector3 hitPoint;
+    rp3d::Vector3 hitNormal;
+    rp3d::decimal notifyRaycastHit(const rp3d::RaycastInfo &info) override {
+
+        // only count surfaces facing upward
+        if (info.worldNormal.y > 0.5f) {
+            hitGround = true;
+            groundBody = info.body;
+            hitPoint = info.worldPoint;
+            hitNormal = info.worldNormal;
+
+            return info.hitFraction;
+        }
+
+        return rp3d::decimal(-1.0);
+    }
+};
 
 int main() {
     Physics::init();
@@ -287,20 +309,53 @@ int main() {
 
         while (accumulator >= FIXED_DT) {
             onTheGround = false;
+
+            bx::Vec3 pos = player->getPosition();
+
+            rp3d::Ray ray(rp3d::Vector3(pos.x, pos.y, pos.z),
+                          rp3d::Vector3(pos.x, pos.y - 1.01f, pos.z));
+
+            GroundRaycast callback;
+
+            Physics::getWorld().raycast(ray, &callback);
+
+            onTheGround = callback.hitGround;
+
             for (auto &plat : platforms) {
-                if (Physics::getWorld().testOverlap(player->getBody(),
-                                                    plat->getBody())) {
-                    onTheGround = true;
-                }
+                auto *body = plat->getBody();
 
                 if (plat->type == PlatformType::ROTATING) {
-                    plat->getBody()->setType(rp3d::BodyType::KINEMATIC);
-                    plat->getBody()->setAngularVelocity(
-                        rp3d::Vector3(0.0f, 0.5f, 0.0f));
+                    body->setType(rp3d::BodyType::KINEMATIC);
+                    body->setAngularVelocity(rp3d::Vector3(0.0f, 0.5f, 0.0f));
                 } else if (plat->type == PlatformType::MOVING) {
-                    plat->setPosition(bx::add(
-                        plat->og_position,
-                        bx::Vec3{std::sin((float)glfwGetTime()) * 10, 0, 0}));
+                    body->setType(rp3d::BodyType::KINEMATIC);
+
+                    float t = static_cast<float>(glfwGetTime());
+
+                    bx::Vec3 oldPosition = plat->getPosition();
+
+                    bx::Vec3 newPosition =
+                        bx::add(plat->og_position,
+                                bx::Vec3{std::sin(t) * 10.0f, 0.0f, 0.0f});
+
+                    bx::Vec3 platformDelta = bx::sub(newPosition, oldPosition);
+
+                    bool overlapping = Physics::getWorld().testOverlap(
+                        player->getBody(), body);
+
+                    float platformTop = oldPosition.y + plat->getScale().y;
+                    float playerBottom = player->getPosition().y - 1.0f;
+
+                    bool standingOnPlatform =
+                        overlapping &&
+                        std::abs(playerBottom - platformTop) < 0.2f;
+
+                    if (standingOnPlatform) {
+                        player->setPosition(
+                            bx::add(player->getPosition(), platformDelta));
+                    }
+
+                    plat->setPosition(newPosition);
                 }
             }
 

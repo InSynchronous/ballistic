@@ -8,7 +8,8 @@
 
 #include <imgui_impl_bgfx.hpp>
 
-Renderer::Renderer(const Camera &ref) : cameraRef(ref), app{2560, 1440} {
+Renderer::Renderer(const Camera &ref)
+    : cameraRef(ref), app{2560 / 2, 1440 / 2} {
     bgfx::RendererType::Enum type = bgfx::getRendererType();
 
     switch (type) {
